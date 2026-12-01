@@ -983,15 +983,16 @@
     #save { display: none; margin-top: 14px; }
     #save.show { display: block; }
     #save #open {
-      appearance: none; border: none;
+      display: flex;
+      align-items: center;
+      justify-content: center;
       width: 100%; height: 52px;
       background: var(--yt-red);
       color: #fff;
-      font-family: inherit;
       font-weight: 700;
       font-size: 16px;
+      text-decoration: none;
       border-radius: 12px;
-      cursor: pointer;
     }
     #save #open:hover { background: var(--yt-dark-red); }
     .mh-save-note {
@@ -1081,7 +1082,7 @@
         </div>
       </div>
       <div id="save">
-        <button id="open" type="button">Open in YouTube to save</button>
+        <a id="open" href="https://www.youtube.com/">Open in YouTube to save</a>
         <div class="mh-save-note">YouTube opens to the video. Tap <b>Save</b>, then pick your playlist.</div>
       </div>
     </div>
@@ -1417,6 +1418,69 @@
 
     slabs.forEach(slab => {
       slab.addEventListener('click', (e) => explodeSlab(slab, e));
+    });
+  </script>
+  <script type="module">
+    // Phone layout (≤768px): paste a YouTube link, preview it, open it in YouTube
+    // where the Save button is. No clipboard read until the person taps Paste.
+    import { parseVideoId, fetchPreview, thumbnailUrl, watchUrl } from './youtube-link.js';
+
+    const input = document.getElementById('url');
+    const hint = document.getElementById('hint');
+    const preview = document.getElementById('preview');
+    const thumb = document.getElementById('thumb');
+    const title = document.getElementById('title');
+    const author = document.getElementById('author');
+    const save = document.getElementById('save');
+    const open = /** @type {HTMLAnchorElement} */ (document.getElementById('open'));
+    const IDLE_HINT = hint.textContent;
+    let current = null;
+
+    function setHint(text, isError = false) {
+      hint.textContent = text;
+      hint.classList.toggle('error', isError);
+    }
+
+    async function show(raw) {
+      const id = parseVideoId(raw);
+      if (id && id === current) return;
+      current = id;
+      preview.classList.toggle('show', !!id);
+      save.classList.toggle('show', !!id);
+      if (!id) {
+        if (raw.trim()) setHint("That isn't a link to a YouTube video.", true);
+        else setHint(IDLE_HINT);
+        return;
+      }
+      setHint('Got it. Open it in YouTube, then tap Save.');
+      open.href = watchUrl(id);
+      thumb.src = thumbnailUrl(id);
+      title.textContent = 'Loading title…';
+      author.textContent = '';
+      const meta = await fetchPreview(id);
+      if (current !== id) return;
+      title.textContent = meta?.title || 'YouTube video';
+      author.textContent = meta?.author || '';
+    }
+
+    input.addEventListener('input', () => show(input.value));
+
+    document.getElementById('paste').addEventListener('click', async () => {
+      let text;
+      try {
+        text = await navigator.clipboard.readText();
+      } catch {
+        // No Clipboard API (older browsers, plain http) or the person said no.
+        input.focus();
+        setHint("Couldn't read your clipboard. Long-press the box above and tap Paste.", true);
+        return;
+      }
+      if (!text.trim()) {
+        setHint('Your clipboard is empty. Copy a YouTube link first.', true);
+        return;
+      }
+      input.value = text.trim();
+      show(input.value);
     });
   </script>
 

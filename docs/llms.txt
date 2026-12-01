@@ -1,6 +1,6 @@
 # YouTube Playlist Search
 
-Last updated: 2026-11-07
+Last updated: 2026-12-01
 
 > Free, open-source Chrome extension that adds a search box to YouTube's "Save to playlist" menu. Type a few letters to find any playlist you own, including the ones past the 200 that YouTube's menu loads.
 
