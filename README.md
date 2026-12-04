@@ -16,6 +16,7 @@ This extension opens a searchable picker covering **every** playlist you own, in
 - **Brand-channel accounts work.** If your playlists live on a channel rather than your personal account, the extension acts as that channel.
 - **Search by words, in any order**, ignoring case and accents. Rows show each playlist's privacy and video count.
 - **Sort** by YouTube's recent order, A to Z, or Z to A. Playlists the video is already in always come first.
+- **Save to several playlists at once.** Clicking a row saves and leaves the picker open, so you can pick every playlist the video belongs in. It closes on a click outside it, `Esc`, or the close button.
 - **Instant saves.** A save shows as done the moment you click, and rolls back with the reason if YouTube refuses it. A save that fails after the picker has closed is reported with Try again.
 - **Undo** any save from the footer, or with `Ctrl`/`⌘`+`Z` while the search field is empty. Create playlists as Private, Unlisted or Public.
 - **Open a playlist** with `Ctrl`/`⌘`-click, middle-click, or `Ctrl`/`⌘`+`Enter`.

@@ -41,6 +41,7 @@
       "featureList": [
         "Search every playlist you own from YouTube's Save button",
         "No 200-playlist cap",
+        "Stays open while you click, to save a video to several playlists at once",
         "Alt+S (Option+S on Mac) saves the current video from anywhere",
         "Alt+P (Option+P on Mac) finds and opens any playlist",
         "Sort playlists by recent, A to Z, or Z to A",
@@ -683,6 +684,7 @@
     border-radius: 14px;
     padding: 22px 24px;
   }
+  .feature.wide { grid-column: 1 / -1; }
   .feature h3 {
     font-size: 17px;
     font-weight: 800;
@@ -1180,6 +1182,10 @@
   <section class="features-sec">
     <h2>Everything the Save menu should have had</h2>
     <div class="feature-grid">
+      <div class="feature wide">
+        <h3>Save to several at once</h3>
+        <p>The menu stays open while you click. Pick every playlist the video belongs in, then click away.</p>
+      </div>
       <div class="feature">
         <h3>Search every playlist</h3>
         <p>Type a few letters, in any order. Case and accents don't matter. No 200-playlist ceiling.</p>

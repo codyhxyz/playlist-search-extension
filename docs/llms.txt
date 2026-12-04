@@ -1,6 +1,6 @@
 # YouTube Playlist Search
 
-Last updated: 2026-12-04
+Last updated: 2026-12-19
 
 > Free, open-source Chrome extension that adds a search box to YouTube's "Save to playlist" menu. Type a few letters to find any playlist you own, including the ones past the 200 that YouTube's menu loads.
 
@@ -8,7 +8,7 @@ Last updated: 2026-12-04
 - Source: https://github.com/codyhxyz/playlist-search-extension
 - Works on desktop Chrome 123+ at www.youtube.com only. Not on Firefox, mobile, or music.youtube.com.
 - Shortcuts: Alt+S (Option+S on Mac) opens the save picker for the current video; Alt+P (Option+P) finds and opens any playlist.
-- Also: sort Recent / A-Z / Z-A, marks playlists that already contain the video, Ctrl+Z to undo a save, create a playlist from the picker, right-click a video link to save it.
+- Also: stays open while you click, so one video can go into several playlists in one go; sort Recent / A-Z / Z-A, marks playlists that already contain the video, Ctrl+Z to undo a save, create a playlist from the picker, right-click a video link to save it.
 - Privacy: connects only to YouTube, sends nothing to the developer or any third party, no analytics.
 
 ## Pages
