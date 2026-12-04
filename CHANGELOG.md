@@ -1,5 +1,29 @@
 # Changelog
 
+## 2.0.21
+
+- **YouTube tabs that were already open work without a reload.** After an install, an update, turning the extension back on or allowing YouTube access, those tabs did nothing until reloaded, and nothing said why. The extension now starts in them straight away: the shortcuts, the toolbar icon and the right-click item work at once, and after an update so does YouTube's Save button. After a first install or allowing access, the tab says so and asks for a reload if YouTube's Save button doesn't open the sheet.
+- **Nothing changes under a resting pointer after opening.** Rows used to be rebuilt on every update, and a library over 200 playlists gets dozens of updates in the first seconds (one per playlist past the 200 YouTube reports on). Each one recreated every row and strobed the one under the pointer. 2.0.17 kept the pictures across those rebuilds; now the row itself stays for as long as its playlist is listed and is updated in place, and an update that changes nothing touches nothing.
+- **A failed load says so.** It used to read "No playlists yet". Enter on a search with no match opens the new-playlist form only once the library has actually loaded.
+- **Every failed save is reported.** When several saves failed after the sheet closed, only the last notice appeared. They now show one after another, each with its own Try again.
+- **Undo waits for a playlist being created.** Pressed in that moment it reversed the save before it.
+- **The keyboard stays in the sheet.** Clicking a row leaves focus in the search field, so arrows, Enter and typing keep working, and a control that hides hands focus back to the field.
+- **No accidental second save.** The second click of a double-click is ignored when the first one moved a different row or button under the pointer. Pressing Enter twice across a refresh no longer saves to the next playlist.
+- **No duplicate when membership is not known yet.** Past 200 playlists the sheet learns late whether a video is already in a playlist. Saving to one of those now checks that playlist first.
+- **Dragging a text selection past the sheet's edge no longer closes it.** Closing by clicking outside needs the press to start outside too.
+- **The sheet no longer jumps.** Its height follows its contents directly, so "New playlist" moves once, straight to its place, when the review prompt or the status line comes and goes. It used to jump and slide back.
+- Long unbroken names wrap in the status line and the notice.
+- The backdrop follows YouTube's light or dark theme, like the rest of the sheet, not the system's.
+- Short windows (a laptop at high zoom) give the sheet nearly the full height.
+- Right-to-left titles are shortened at their end, and a right-to-left page no longer flips the sheet.
+- High-contrast mode draws the sheet's edge and the keyboard cursor as lines.
+- Row and button highlights appear at once on hover; they used to fade in over a tenth of a second.
+- Reopening the sheet straight after closing it works. A second request within 1.5 seconds used to be dropped.
+- The right-click item opens the playlist finder on pages with no video, as the toolbar icon and shortcut do. It used to do nothing there.
+- A YouTube Save button opens the sheet only for the video that button belongs to, read from YouTube's own request. It used to fall back to the video playing in the tab when it could not read one, which on a sidebar or playlist row is a different video. If YouTube ever stops saying which video a Save is for, a notice says Playlist Search couldn't tell, instead of the sheet opening for a guess.
+- The welcome page's status line no longer shifts the heading and button as it comes and goes.
+- The build checks the sheet's structure by reading its source (`scripts/check-ui-invariants.mjs`): rows are reused, the list is sized by layout, listeners outside the sheet end with it, and no HTML is built from strings. The typecheck now also checks for null (`strictNullChecks`).
+
 ## 2.0.20
 
 - **Playlists the video is already in no longer say "Already in".** The filled bookmark on the right already shows it, so the row's second line is just its video count (and privacy, where shown). Screen readers still hear "already in this playlist".

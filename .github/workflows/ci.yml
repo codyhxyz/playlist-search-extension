@@ -40,6 +40,9 @@ jobs:
       - name: Typecheck (JSDoc + tsc --checkJs)
         run: npm run typecheck
 
+      - name: UI invariants (static, reads the source)
+        run: node scripts/check-ui-invariants.mjs
+
       - name: CWS structural validator
         run: node scripts/validate-cws.mjs
 

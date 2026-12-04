@@ -25,7 +25,17 @@
 //     self-retrigger loop that the webRequest path has to defend against.
 
 (() => {
+  // One hook per page, whichever version installed it. A hook lives in the page, not
+  // in the extension, so it outlives an update: after one, the hook in an open tab is
+  // the previous version's, and the new content.js talks to it. So the messages
+  // below ('panel-request', 'hook-ping', 'hook-ready') are a contract across
+  // versions: unchanged since 2.0.0, and they must stay readable both ways.
   if (window.__plsIntentHook) return;
+  // Registered, this runs at document_start, before YouTube's app. Injected into a
+  // tab that was already open (install, YouTube access granted), it runs after it,
+  // and whether YouTube's app still calls the `fetch` we patch then is not known.
+  // content.js is told, and tells the user.
+  const late = document.readyState !== 'loading';
 
   // `e.message` on a non-object throw (`throw null`, or a cross-realm value)
   // raises a TypeError *inside the catch* — which would propagate straight out
@@ -45,13 +55,14 @@
   function post(url, body) {
     // Forward only the tiny routing fields. `context` (visitor id, client fingerprint,
     // delegation) never leaves the page — there is no reason for it to cross worlds.
+    // These are the fields that say which panel and which video (lib/intent.js).
     const slim = {};
-    for (const k of ['panelId', 'params', 'continuation', 'videoId']) {
+    for (const k of ['panelId', 'params']) {
       if (typeof body[k] === 'string') slim[k] = body[k];
     }
-    if (Array.isArray(body.videoIds)) {
-      slim.videoIds = body.videoIds.filter((v) => typeof v === 'string').slice(0, 4);
-    }
+    // Two at most, as sent: one names the video, any other count is a request that
+    // does not, and filtering could make it look like one that does.
+    if (Array.isArray(body.videoIds)) slim.videoIds = body.videoIds.slice(0, 2);
     let path = url;
     try {
       path = new URL(url, location.origin).pathname;
@@ -147,12 +158,13 @@
 
   // Handshake. The isolated-world half loads later (document_idle) so it cannot see
   // this file's globals; it pings, we answer. If it never gets an answer it says so
-  // out loud, because a silent hook means saves silently do nothing.
+  // out loud, because a silent hook means saves silently do nothing. `late` is new in
+  // 2.0.16; a hook from an earlier version omits it, and it was installed on time.
   window.addEventListener('message', (e) => {
     if (e.source === window && e.data?.__pls === 'hook-ping') {
-      window.postMessage({ __pls: 'hook-ready' }, location.origin);
+      window.postMessage({ __pls: 'hook-ready', late }, location.origin);
     }
   });
 
-  console.log('[pls][hook] observing YouTube InnerTube panel requests (MAIN world)');
+  console.log(`[pls][hook] observing YouTube InnerTube panel requests (MAIN world${late ? ', installed after the page loaded' : ''})`);
 })();

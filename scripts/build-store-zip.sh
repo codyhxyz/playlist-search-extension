@@ -4,7 +4,9 @@ set -euo pipefail
 # Packages src/ into a Chrome Web Store zip under dist/.
 #
 # Before copying files it builds the bundle, syntax-checks and typechecks the
-# shipped scripts, and validates the CWS structural rules. If any of those
+# shipped scripts, checks the UI's structural invariants by reading the source
+# (scripts/check-ui-invariants.mjs: nothing is run), and validates the CWS
+# structural rules. If any of those
 # fails, no zip is produced. Tests are NOT a gate — by the owner's decision
 # (2026-09-24), neither here nor in publish-cws.mjs nor in CI.
 #
@@ -25,19 +27,22 @@ DIST_DIR="$ROOT_DIR/dist"
 VERSION="$(node -e "const m=require('$SRC_DIR/manifest.json'); process.stdout.write(m.version)")"
 OUT="$DIST_DIR/youtube-playlist-filter-$VERSION.zip"
 
-echo "[build] Gate 1/4: esbuild bundle (src/content.js + src/lib/*.js → src/content.bundle.js)"
+echo "[build] Gate 1/5: esbuild bundle (src/content.js + src/lib/*.js → src/content.bundle.js)"
 (cd "$ROOT_DIR" && npm run --silent build)
 
-echo "[build] Gate 2/4: node --check on every shipped script"
+echo "[build] Gate 2/5: node --check on every shipped script"
 for f in content.bundle.js background.js intent-hook.js onboarding-state.js welcome.js \
          lib/intent.js lib/review.js lib/innertube.js lib/sheet.js; do
   node --check "$SRC_DIR/$f"
 done
 
-echo "[build] Gate 3/4: typecheck (tsc --noEmit --checkJs)"
+echo "[build] Gate 3/5: typecheck (tsc --noEmit --checkJs)"
 (cd "$ROOT_DIR" && npm run --silent typecheck)
 
-echo "[build] Gate 4/4: CWS structural validator + published privacy page in sync"
+echo "[build] Gate 4/5: UI invariants (static: row reuse, layout-owned height, signalled listeners, nodes only)"
+node "$ROOT_DIR/scripts/check-ui-invariants.mjs"
+
+echo "[build] Gate 5/5: CWS structural validator + published privacy page in sync"
 node "$ROOT_DIR/scripts/validate-cws.mjs"
 # The CWS listing and the welcome page both link to the published policy. It
 # drifted out of sync with PRIVACY.md once already, silently dropping a whole

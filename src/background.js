@@ -20,14 +20,10 @@
 // reads these bodies, and the zero-DOM floor below is the real backstop.
 
 import { YOUTUBE_ORIGIN, hasYouTubePermission, touchesYouTube } from './onboarding-state.js';
-import { isAddToPlaylist, resolveVideoId, videoIdFromUrl } from './lib/intent.js';
+import { isAddToPlaylist, videoIdFromRequest, videoIdFromUrl, videoIdFromUrls } from './lib/intent.js';
 import { createReviewTracker } from './lib/review.js';
 
-const DEDUPE_MS = 1500;
 const review = createReviewTracker(chrome.storage.local);
-
-/** `${tabId}:${videoId}` -> timestamp, so one click can't open two sheets. */
-const recent = new Map();
 
 // ═══════════════════════ content-script registration ═══════════════════════
 
@@ -37,7 +33,9 @@ const SHEET_SCRIPT_ID = 'pls-save-sheet';
 const REGISTRATIONS = [
   {
     // MAIN world, document_start: it must patch `fetch` before YouTube's own app
-    // code captures a reference to it. This is the only script we run in the page's
+    // code captures a reference to it. (Unverified whether YouTube does capture one;
+    // a hook injected late into an open tab is flagged to the user — see
+    // injectIntoOpenTabs.) This is the only script we run in the page's
     // world, and it is deliberately dumb — observe, extract four fields, forward.
     id: HOOK_SCRIPT_ID,
     matches: [YOUTUBE_ORIGIN],
@@ -63,28 +61,46 @@ const REGISTRATIONS = [
 // getRegisteredContentScripts + registerContentScripts is not atomic, so concurrent
 // callers both see "not registered" and both try to register — the loser throws
 // "Duplicate script ID". Coalesce into one in-flight promise.
+/** @type {Promise<void> | null} */
 let _registrationInFlight = null;
 
-async function unregisterAll() {
-  // No id filter, on purpose. Every dynamic registration this extension owns gets
-  // swept — including `ytpf-youtube` from 1.6.x, whose `js` list still names
-  // `vendor/minisearch.js` and `styles.css`. Those files do not exist in 2.0.0, so a
-  // surviving 1.x registration doesn't just run stale code, it fails to inject at all
-  // and the extension is silently dead after the update. Upgrades reconcile, they
-  // don't skip.
-  const existing = await chrome.scripting.getRegisteredContentScripts();
-  if (existing.length === 0) return;
-  await chrome.scripting.unregisterContentScripts({ ids: existing.map((s) => s.id) });
+// Is what Chrome holds what this version defines: the same scripts, into the same
+// pages and world, at the same moment? (Assumes
+// getRegisteredContentScripts reports `js`, `matches`, `runAt` and `world` as they
+// were registered. If it does not, this is simply false and the registrations are
+// replaced, which is what every worker start did before.)
+/** @param {Array<{id: string, js?: string[], matches?: string[], runAt?: string, world?: string}>} existing */
+function registeredAsDefined(existing) {
+  return existing.length === REGISTRATIONS.length && REGISTRATIONS.every((want) => {
+    const have = existing.find((s) => s.id === want.id);
+    return !!have &&
+      String(have.js) === String(want.js) &&
+      String(have.matches) === String(want.matches) &&
+      have.runAt === want.runAt &&
+      (have.world ?? 'ISOLATED') === (want.world ?? 'ISOLATED');
+  });
 }
 
 async function reconcileContentScripts() {
   if (_registrationInFlight) return _registrationInFlight;
   _registrationInFlight = (async () => {
     try {
-      // Unregister first either way: revoked access means nothing may stay injected,
-      // and granted access re-registers from a clean slate (see unregisterAll).
-      await unregisterAll();
-      if (!(await hasYouTubePermission())) return;
+      const existing = await chrome.scripting.getRegisteredContentScripts();
+      const granted = await hasYouTubePermission();
+      // Already right: touch nothing. This runs on every worker start and every
+      // welcome-page load, and replacing the registrations each time left a moment
+      // with none registered. A YouTube page that loaded in it got neither script
+      // and stayed dead until it was reloaded.
+      if (granted && registeredAsDefined(existing)) return;
+      // Otherwise replace the lot, with no id filter, on purpose: revoked access
+      // means nothing may stay injected, and an upgrade must sweep registrations
+      // from older versions too — `ytpf-youtube` from 1.6.x names
+      // `vendor/minisearch.js` and `styles.css`, which no longer exist, so a
+      // surviving 1.x registration fails to inject at all.
+      if (existing.length) {
+        await chrome.scripting.unregisterContentScripts({ ids: existing.map((s) => s.id) });
+      }
+      if (!granted) return;
       try {
         await chrome.scripting.registerContentScripts(REGISTRATIONS);
       } catch (err) {
@@ -106,6 +122,73 @@ async function reconcileContentScripts() {
     }
   })();
   return _registrationInFlight;
+}
+
+// ═══════════════════════ tabs that were already open ═══════════════════════
+// A registration only runs on page loads that start after it. So after an install,
+// an update, a re-enable or YouTube access being granted, every YouTube tab already
+// open had no live content script: Save, the shortcuts, the toolbar icon and the
+// right-click item all did nothing there until the tab was reloaded. (After an
+// update or a re-enable the previous copy is still in the page, but it is cut off
+// from the extension and can reach nothing.) So inject both scripts into those tabs.
+//
+// Both are safe to run in a page that already has them: intent-hook.js returns at
+// once if a hook is installed, and content.js starts only if no live copy of this
+// extension is running in the page. That is the whole guard, so this can run
+// whenever a tab might be missing them, and a tab loading at the same moment that
+// gets the registered copy as well ends up with one of each.
+//
+// Order matters per tab: the hook first, so it is listening when content.js pings
+// it. A hook injected now is late (YouTube's app has loaded); it says so in its
+// answer, and content.js tells the user if YouTube's Save may need a reload.
+
+// "Already done in this extension lifetime". storage.session is cleared when the
+// extension is disabled, reloaded or updated and when the browser restarts — exactly
+// the moments open tabs lose their content script — and it survives the worker
+// being stopped and restarted, which happens all the time and loses nothing.
+const INJECTED_KEY = 'plsOpenTabsInjected';
+
+/** @type {Promise<boolean> | null} */
+let _injectionInFlight = null;
+
+/** Inject into every open YouTube tab. False when there is no YouTube access. */
+function injectIntoOpenTabs() {
+  if (_injectionInFlight) return _injectionInFlight;
+  _injectionInFlight = (async () => {
+    try {
+      await reconcileContentScripts();
+      if (!(await hasYouTubePermission())) return false;
+      const tabs = await chrome.tabs.query({ url: YOUTUBE_ORIGIN });
+      // A discarded or unloaded tab has no page to inject into; it loads fresh when
+      // it is next shown, and the registered scripts run then.
+      const live = tabs.filter((t) => typeof t.id === 'number' && isYouTube(t.url) && !t.discarded && t.status !== 'unloaded');
+      await Promise.all(live.map(async (tab) => {
+        const target = { tabId: tab.id };
+        for (const [file, world] of [['intent-hook.js', 'MAIN'], ['content.bundle.js', 'ISOLATED']]) {
+          try {
+            await chrome.scripting.executeScript({ target, files: [file], world });
+          } catch (err) {
+            // That tab stays without this script until it is reloaded. Say which.
+            console.error(`[pls][sw] could not inject ${file} into open tab ${tab.id} (${tab.url}) — reloading that tab will fix it.`, err?.message ?? err);
+          }
+        }
+      }));
+      console.log(`[pls][sw] injected into ${live.length} open YouTube tab(s)`);
+      await chrome.storage.session.set({ [INJECTED_KEY]: true });
+      return true;
+    } finally {
+      _injectionInFlight = null;
+    }
+  })();
+  return _injectionInFlight;
+}
+
+async function injectOncePerLifetime() {
+  if ((await chrome.storage.session.get(INJECTED_KEY))[INJECTED_KEY]) {
+    await reconcileContentScripts();
+    return;
+  }
+  await injectIntoOpenTabs();
 }
 
 // ═══════════════════════ onboarding / welcome page ═══════════════════════
@@ -136,6 +219,7 @@ function welcomeUrl() {
   return chrome.runtime.getURL('welcome.html');
 }
 
+/** @type {Promise<void> | null} */
 let _welcomeInFlight = null;
 
 function openOrFocusWelcome() {
@@ -167,16 +251,17 @@ async function focusOrCreateWelcome() {
 // ═══════════════════════ the one resolution path ═══════════════════════
 
 /**
+ * Every entry point resolves its own video (lib/intent.js) and hands the result here.
+ * A hook intent is resolved from YouTube's request and nothing else; the toolbar, the
+ * shortcut and the right-click item from the URLs the user pointed at, and they only
+ * call this once they have an id.
  * @param {object} intent
  * @param {number} [intent.tabId]
  * @param {string} intent.source   how we came to believe a save was requested
- * @param {string} [intent.path]   request path, when the signal was a request
- * @param {any} [intent.body]      request body, when the signal was a request
- * @param {string} [intent.linkUrl]
- * @param {string} [intent.srcUrl]
- * @param {string} [intent.tabUrl]
+ * @param {import('./lib/intent.js').Resolved} intent.r
+ * @param {object} [intent.detail] what the signal carried, for the failure log
  */
-async function dispatchIntent({ tabId, source, path, body = {}, linkUrl, srcUrl, tabUrl }) {
+async function dispatchIntent({ tabId, source, r, detail }) {
   if (typeof tabId !== 'number' || tabId < 0) {
     console.warn('[pls][sw] intent with no tab to deliver it to', { source });
     return;
@@ -186,33 +271,28 @@ async function dispatchIntent({ tabId, source, path, body = {}, linkUrl, srcUrl,
     if (source !== 'hook') await openOrFocusWelcome();
     return;
   }
-  if (tabUrl === undefined) {
-    tabUrl = (await chrome.tabs.get(tabId).catch(() => null))?.url;
-  }
 
-  const r = resolveVideoId(body, { linkUrl, srcUrl, tabUrl });
-
-  if (!r.videoId) {
-    // LOUD. This is the failure mode we are escaping: a gap must never be silent.
+  if (r.videoId === null) {
+    // YouTube asked for its Save panel and the request did not name a video where
+    // every Save surface has put it. Saving to some other video (the tab's, or
+    // another id in the blob) could write to the wrong one, so nothing opens, and
+    // the user is told so in the tab. This log is the trail for fixing it.
     console.error(
-      `[pls][sw] INTENT DROPPED — recognised a save intent (source=${source}) but could ` +
-        `not resolve a videoId from any source. This is a coverage gap; the trail is below.`,
-      { path, source, tabUrl, linkUrl, srcUrl, bodyKeys: Object.keys(body), tried: r.tried }
+      `[pls][sw] SAVE NOT OPENED — recognised a Save (source=${source}) but the request ` +
+        `does not name its video where YouTube has always put it. The tab was told. Trail:`,
+      { source, why: r.why, ...detail }
     );
+    chrome.tabs
+      .sendMessage(tabId, { type: 'SAVE_UNRESOLVED', source })
+      .catch((e) => console.warn(`[pls][sw] could not tell the tab the Save failed — ${e.message}`));
     return;
   }
 
-  const key = `${tabId}:${r.videoId}`;
-  const now = Date.now();
-  const prev = recent.get(key);
-  if (prev && now - prev < DEDUPE_MS) {
-    console.log(`[pls][sw] duplicate intent within ${now - prev}ms, ignoring`, { source, videoId: r.videoId });
-    return;
-  }
-  recent.set(key, now);
-  for (const [k, t] of recent) if (now - t > 10 * DEDUPE_MS) recent.delete(k);
-
-  console.log(`[pls][sw] SAVE_INTENT ${r.videoId} — source=${source}, videoId from ${r.from}${r.note ? ' — ' + r.note : ''}`);
+  // No duplicate guard here. The content script owns that rule and has the fact it
+  // needs: it ignores a repeat only while a sheet for this video is open. A timer in
+  // the worker could not tell a second request for one click from the user closing
+  // the sheet and asking again, and swallowed the second.
+  console.log(`[pls][sw] SAVE_INTENT ${r.videoId} — source=${source}, videoId from ${r.from}`);
   chrome.tabs
     .sendMessage(tabId, { type: 'SAVE_INTENT', videoId: r.videoId, source })
     .catch((e) =>
@@ -225,8 +305,9 @@ async function dispatchIntent({ tabId, source, path, body = {}, linkUrl, srcUrl,
 
 /**
  * Open the finder — the same sheet, searching every playlist, where a pick opens the
- * playlist. For the entrypoints that have no video to save: the toolbar icon or
- * Alt+S on a YouTube page without one, and the dedicated Alt+P anywhere on YouTube.
+ * playlist. For the entrypoints that have no video to save: the toolbar icon, the
+ * Save shortcut or the right-click item on a YouTube page without one, and the
+ * dedicated find shortcut anywhere on YouTube.
  * @param {{id?: number} | undefined} tab
  * @param {string} source
  */
@@ -292,12 +373,13 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
       });
       return false;
     }
+    // Resolved from the request alone. The tab's URL is not consulted: it is the
+    // playing video, and the Save may be on a sidebar or playlist row.
     void dispatchIntent({
       tabId: sender.tab?.id,
       source: 'hook',
-      path: msg.path,
-      body: msg.body,
-      tabUrl: sender.tab?.url,
+      r: videoIdFromRequest(msg.body),
+      detail: { path: msg.path, bodyKeys: Object.keys(msg.body) },
     });
     return false;
   }
@@ -305,8 +387,8 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
 });
 
 // ═══════════════ entrypoints 2–4: the zero-DOM floor ══════════════════════════════
-// URL structure only. These must keep working if YouTube changes everything, and they
-// are the *only* coverage for Shorts, which has no native save affordance at all.
+// URL structure only. These must keep working if YouTube changes everything. They
+// have no request to read, so the URL the user pointed at is their real source.
 
 async function onActionClicked(tab) {
   // Required host access can still be withheld through Chrome's site controls.
@@ -322,7 +404,7 @@ async function onActionClicked(tab) {
     else await openOrFocusWelcome();
     return;
   }
-  await dispatchIntent({ tabId: tab.id, source: 'toolbar', tabUrl: tab.url });
+  await dispatchIntent({ tabId: tab.id, source: 'toolbar', r: videoIdFromUrls({ pageUrl: tab.url }) });
 }
 
 chrome.action.onClicked.addListener((tab) => {
@@ -350,13 +432,14 @@ function installMenu() {
 
 chrome.contextMenus.onClicked.addListener((info, tab) => {
   if (info.menuItemId !== MENU_ID) return;
-  void dispatchIntent({
-    tabId: tab?.id,
-    source: 'context-menu',
-    linkUrl: info.linkUrl,
-    srcUrl: info.srcUrl,
-    tabUrl: info.pageUrl ?? tab?.url,
-  });
+  const r = videoIdFromUrls({ linkUrl: info.linkUrl, srcUrl: info.srcUrl, pageUrl: info.pageUrl });
+  // The item is on every YouTube page, video or not. With nothing to save, it does
+  // what the toolbar icon and the shortcut do there: find a playlist.
+  if (r.videoId === null) {
+    void dispatchFind(tab, 'context-menu');
+    return;
+  }
+  void dispatchIntent({ tabId: tab?.id, source: 'context-menu', r });
 });
 
 chrome.commands?.onCommand.addListener(async (command) => {
@@ -380,7 +463,7 @@ chrome.commands?.onCommand.addListener(async (command) => {
     console.log('[pls][sw] hotkey pressed with no video in the URL — nothing to save here');
     return;
   }
-  void dispatchIntent({ tabId: tab.id, source: 'hotkey', tabUrl: tab.url });
+  void dispatchIntent({ tabId: tab.id, source: 'hotkey', r: videoIdFromUrls({ pageUrl: tab.url }) });
 });
 
 // ═══════════════════════ lifecycle ═══════════════════════
@@ -408,18 +491,16 @@ chrome.runtime.onStartup.addListener(() => {
   void reconcileContentScripts().catch(() => {});
 });
 
+// Access granted now: open YouTube tabs ran nothing of ours while it was withheld.
+// (A tab that kept a live copy from before a revoke is left as it is by the guards.)
 chrome.permissions.onAdded.addListener((permissions) => {
-  if (touchesYouTube(permissions)) void reconcileContentScripts().catch(() => {});
+  if (touchesYouTube(permissions)) void injectIntoOpenTabs().catch(logInjectionFailure);
 });
 
 chrome.permissions.onRemoved.addListener((permissions) => {
   if (touchesYouTube(permissions)) {
     void reconcileContentScripts().catch(() => {});
   }
-});
-
-chrome.tabs.onRemoved.addListener((id) => {
-  for (const key of recent.keys()) if (key.startsWith(id + ':')) recent.delete(key);
 });
 
 // The content script keeps the last playlist library in storage.session so the
@@ -429,7 +510,14 @@ chrome.storage.session
   .setAccessLevel({ accessLevel: 'TRUSTED_AND_UNTRUSTED_CONTEXTS' })
   .catch((e) => console.warn('[pls][sw] session storage not shared with content scripts — the sheet will load uncached', e));
 
-void reconcileContentScripts().catch(() => {});
+/** @param {any} err */
+function logInjectionFailure(err) {
+  console.error('[pls][sw] could not bring open YouTube tabs up — they work again once reloaded.', err?.message ?? err);
+}
+
+// Every worker start reconciles registrations; the first start of an extension
+// lifetime (install, update, re-enable, browser start) also injects into open tabs.
+void injectOncePerLifetime().catch(logInjectionFailure);
 void refreshActionAffordance();
 
 console.log(`[pls][sw] v${chrome.runtime.getManifest().version} — listeners registered (hook + toolbar + context menu + hotkey)`);
