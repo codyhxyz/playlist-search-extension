@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.0.18
+
+- **Playlists the video is already in come first.** When you save a video that is already in some of your playlists, those playlists are now at the top of the list in every sort, including while you search. Recent, the default, used to leave them wherever YouTube's order put them (since 2.0.5); the other sorts already grouped them first.
+- **Changed:** in Recent, a playlist you save to now moves up into that group straight away, and one you remove the video from moves back down, as in the other sorts. Below the group the order is still YouTube's.
+- Past 200 playlists YouTube does not say which ones hold the video, so those are checked in the background and move to the top as each answer arrives.
+
 ## 2.0.17
 
 - **Thumbnails no longer flicker while playlists load.** The list redraws many times a second as playlists arrive, and each redraw made every row's picture anew, so pictures blinked blank and restarted their fade-in for a few seconds. Each playlist's picture is now made once and kept, so it fades in once and then stays.

@@ -759,10 +759,10 @@ const plsAZ = (a, b) =>
 
 const PLS_SORTS = [
   // YouTube's order: content.js hands the rows over in the order YouTube's picker
-  // endpoint returns them (innertube.js orderLikePicker). Familiarity is the point,
-  // so this mode does not regroup members either. (That YouTube's popover draws
-  // rows in exactly that order, ungrouped, is believed, not verified live.)
-  { id: 'recent', label: 'Recent', say: 'recently added, YouTube order', cmp: (x, y) => x.i - y.i, asGiven: true },
+  // endpoint returns them (innertube.js orderLikePicker), and this mode keeps that
+  // order inside each membership group. Members still group first (see plsOrder):
+  // 2.0.5 left them where YouTube puts them, and users asked for them back on top.
+  { id: 'recent', label: 'Recent', say: 'recently added, YouTube order', cmp: (x, y) => x.i - y.i },
   {
     id: 'match',
     // Short on screen, complete in the accessible name — the header stays compact
@@ -828,13 +828,13 @@ const plsSortAt = (i) => PLS_SORTS[((i % PLS_SORTS.length) + PLS_SORTS.length) %
 /**
  * Order the rows that survived the filter.
  *
- * Membership groups FIRST in every mode but Recent, and it is not itself a mode:
- * a `member === true` row is not a save target (`pick()` returns early), so this
+ * Membership groups FIRST in every mode, and it is not itself a mode: a
+ * `member === true` row is not a save target (`pick()` returns early), so this
  * is a partition of facts from targets rather than an ordering of peers. The
  * comparison is `=== true` on both sides, so `false` and `undefined` land in
  * the same group — the tri-state promise holds through sorting, and an unmarked
- * row still claims nothing. Recent is YouTube's order verbatim, members where
- * YouTube puts them; the cursor still opens on the first row Enter can add to.
+ * row still claims nothing. Each mode orders the rows inside a group; the
+ * cursor opens on the first row Enter can add to, below the members.
  *
  * @param {Array<{id: string, title: string, member?: boolean}>} rows
  * @param {number} sortIdx
@@ -851,7 +851,7 @@ function plsOrder(rows, sortIdx, q, isIn = (p) => p.member === true) {
   const dec = rows.map((p, i) => ({ p, i, pos: q.length ? plsFolded(p).s.indexOf(q[0]) : -1, m: Number(isIn(p)) }));
   dec.sort(
     (x, y) =>
-      (mode.asGiven ? 0 : y.m - x.m) ||
+      y.m - x.m ||
       mode.cmp(x, y, q) ||
       x.i - y.i,
   );
@@ -1018,7 +1018,7 @@ export function createSheet({
     // that region is reserved for what happened to the user's playlists.
     sortBtn.setAttribute('aria-label', `Sort order: ${s.say}. Activate to change.`);
     sortBtn.title = `Sort: ${s.say}.` +
-      (s.asGiven || finding ? '' : ' Playlists you’re already in stay at the top.');
+      (finding ? '' : ' Playlists you’re already in stay at the top.');
   }
 
   function setSort(next) {
