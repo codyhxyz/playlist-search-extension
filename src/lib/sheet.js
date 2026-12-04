@@ -45,7 +45,7 @@
 //           rows are not save targets — so they group above the targets in
 //           every mode, and the cursor opens on the first row that Enter can
 //           actually act on.
-// VIEWPORT  "Save to..." · video title · field + count + order · list ·
+// VIEWPORT  "Save to..." · video title · field (count inside) + order · list ·
 //           "New playlist". The raw video id remains diagnostic-only on the host
 //           element. The status footer exists only for a useful transient
 //           status, Undo, or removal confirmation. Rows carry a video count when
@@ -216,19 +216,26 @@ dialog:not([open])::backdrop { opacity: 0; transition-duration: 150ms; }
 svg.i { display: block; width: 24px; height: 24px; fill: currentColor; flex: none; }
 
 /* ── header: yt-panel-header-view-model, then the search field ─────────────── */
+/* Three rows: the title with the close button, the video's name, the field
+   with the order. The close button shares its column with the order pill,
+   which is wider, so it is pinned to the column's end (see .x): 8px in from
+   the top and the right, centred on the title. */
 .head {
-  flex: none; display: grid; grid-template-columns: minmax(0,1fr) auto auto;
-  grid-template-areas: "ttl ttl x" "vid vid x" "q rd sort";
+  flex: none; display: grid; grid-template-columns: minmax(0,1fr) auto;
+  grid-template-areas: "ttl x" "vid vid" "q sort";
   align-items: center; column-gap: 8px;
-  padding: 10px 8px 12px 16px;
+  padding: 8px 8px 12px 16px;
 }
 .ttl {
   grid-area: ttl; margin: 0; min-width: 0;
   font: 700 18px/26px var(--sans); color: var(--fg);
   overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
 }
+/* The title row is as tall as the close button, 7px more than the title above
+   and below; the name is pulled back up to sit 2px under the title. It runs
+   the sheet's full width, to the 16px inset the rows keep. */
 .vid {
-  grid-area: vid; min-width: 0; margin-top: 2px; overflow: hidden;
+  grid-area: vid; min-width: 0; margin: -5px 8px 0 0; overflow: hidden;
   text-overflow: ellipsis; white-space: nowrap; color: var(--fg-2);
   font: 400 12px/18px var(--sans);
 }
@@ -238,7 +245,7 @@ svg.i { display: block; width: 24px; height: 24px; fill: currentColor; flex: non
 .vid.hold:empty { height: 18px; }
 /* Text-mono icon button, size M: 40px round, hover wash is the outline token. */
 .x {
-  all: initial; grid-area: x; align-self: start;
+  all: initial; grid-area: x; justify-self: end;
   display: grid; place-items: center; width: 40px; height: 40px;
   border-radius: 20px; cursor: pointer; color: var(--fg);
 }
@@ -248,20 +255,32 @@ svg.i { display: block; width: 24px; height: 24px; fill: currentColor; flex: non
    primary border on focus. The second pixel is an inset ring, so the focus
    change can ease and nothing inside the field shifts. */
 input {
-  all: initial; grid-area: q; box-sizing: border-box; min-width: 0;
-  margin: 12px 0 0; height: 40px; padding: 0 12px;
-  border: 1px solid var(--field); border-radius: 8px;
+  all: initial; padding: 0 12px;
   font: 400 16px/22px var(--sans); color: var(--fg); caret-color: var(--fg);
+}
+input, .field {
+  box-sizing: border-box; min-width: 0; height: 40px;
+  border: 1px solid var(--field); border-radius: 8px;
   transition-property: border-color, box-shadow;
   transition-duration: 150ms; transition-timing-function: ease-out;
 }
-input:focus { border-color: var(--fg); box-shadow: inset 0 0 0 1px var(--fg); }
+input:focus, .field:focus-within { border-color: var(--fg); box-shadow: inset 0 0 0 1px var(--fg); }
 /* Forced colours drop box-shadow, which would leave focus at one pixel. */
-@media (forced-colors: active) { input:focus { outline: 2px solid CanvasText; outline-offset: -2px; } }
+@media (forced-colors: active) {
+  input:focus, .field:focus-within { outline: 2px solid CanvasText; outline-offset: -2px; }
+}
 input::placeholder { color: var(--fg-2); }
 
+/* The search field is a box that holds the input and, at its trailing edge,
+   the match count, as Chrome's own find bar does. The box wears the border and
+   the focus ring, so it is one width whether or not there is a count: typing
+   the first letter cannot narrow the field under the caret. */
+.field { grid-area: q; display: flex; align-items: center; margin-top: 12px; cursor: text; }
+.field input, .field input:focus {
+  flex: 1 1 0; height: 100%; border: 0; border-radius: 0; box-shadow: none; outline: 0;
+}
 .readout {
-  grid-area: rd; margin-top: 12px; white-space: nowrap;
+  flex: none; padding-right: 12px; white-space: nowrap;
   font: 400 12px/18px var(--sans); font-variant-numeric: tabular-nums;
   color: var(--fg-2);
 }
@@ -423,7 +442,7 @@ input::placeholder { color: var(--fg-2); }
 /* Its heading, as the dialog has one: without it a title carried over from the
    query reads as a second search field. */
 .compose label { font: 500 14px/20px var(--sans); color: var(--fg); margin: 0 0 -4px 4px; }
-.compose input { grid-area: auto; margin: 0; width: 100%; }
+.compose input { width: 100%; }
 .compose-row { display: flex; align-items: center; gap: 8px; }
 /* A native select wearing the tonal pill; the chevron is drawn, not fetched. */
 .vis { position: relative; display: inline-flex; margin-right: auto; }
@@ -941,6 +960,15 @@ export function createSheet({
 
   const readout = plsEl('div', 'readout');
   readout.title = 'Playlists matching your search';
+  // The bordered box around the two. A press on its border or on the count is a
+  // press on the field: focus goes to (or stays in) the input.
+  const field = plsEl('div', 'field');
+  field.append(input, readout);
+  field.addEventListener('mousedown', (e) => {
+    if (e.target === input) return;
+    e.preventDefault();
+    input.focus();
+  });
 
   const closeBtn = plsEl('button', 'x');
   closeBtn.type = 'button';
@@ -1079,7 +1107,7 @@ export function createSheet({
   }
 
   // DOM order is tab order: close, then the field, then — one Tab away — the sort.
-  head.append(ttl, vid, closeBtn, input, readout, sortBtn);
+  head.append(ttl, vid, closeBtn, field, sortBtn);
 
   const foot = plsEl('div', 'foot');
   foot.append(status, confirmRemove, undoBtn);

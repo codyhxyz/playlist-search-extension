@@ -1,5 +1,12 @@
 # Changelog
 
+## 2.0.19
+
+- **The close button is back in the corner.** Since 2.0.2 the ✕ sat 48px in from the sheet's right edge and a little below the title, lined up with nothing. It is now 8px from the top and the right, level with "Save to..." and directly above the bookmarks.
+- **The search field keeps one width while you type.** The match count ("8 of 236") used to appear beside the field at the first letter and squeeze it narrower. The count is now inside the field, at its right edge, as in Chrome's find bar.
+- The video's name under the title uses the sheet's full width before it is cut off. It used to stop where the close button's column began.
+- **Changed:** the header is 5px taller, so "Save to..." and the search field sit 5px lower than before.
+
 ## 2.0.18
 
 - **Playlists the video is already in come first.** When you save a video that is already in some of your playlists, those playlists are now at the top of the list in every sort, including while you search. Recent, the default, used to leave them wherever YouTube's order put them (since 2.0.5); the other sorts already grouped them first.
