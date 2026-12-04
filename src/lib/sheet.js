@@ -118,10 +118,15 @@ const plsPop = () => plsCalm()
   ? [{ opacity: 0 }, { opacity: 1 }]
   : [{ opacity: 0, scale: 0.96 }, { opacity: 1, scale: 1 }];
 
-// Thumbnails this page has already shown. Rows are rebuilt on every render, so
-// without this every save would fade every picture in again.
-/** @type {Set<string>} */
-const plsSeen = new Set();
+// Each playlist's <img>, kept across renders. Rows are rebuilt on every render,
+// and while the list is loading that is many times a second; a new <img> each
+// time starts blank (lazy loading waits for layout, async decoding for a frame)
+// and restarts its fade, which reads as flicker. Re-using the element keeps its
+// decoded pixels and its fade's progress. Keyed by playlist and URL, since two
+// playlists can share a picture and one element can only sit in one row; null
+// marks a link that failed, which then shows the empty tile.
+/** @type {Map<string, HTMLImageElement | null>} */
+const plsImgs = new Map();
 
 const PLS_CSS = `
 :host { all: initial; }
@@ -613,7 +618,7 @@ function plsToast(text, action) {
 // fetches and caches them exactly as it does for YouTube's pages; `srcset` lets
 // it pick the smallest that fills 56px, and `lazy` means only rows on screen
 // load at all. No picture (a playlist made a moment ago) leaves the empty tile.
-/** @param {{thumb?: Array<{url: string, width?: number}>, stack?: {light: string, dark: string}}} p */
+/** @param {{id: string, thumb?: Array<{url: string, width?: number}>, stack?: {light: string, dark: string}}} p */
 function plsThumb(p) {
   const lead = plsEl('span', 'lead');
   lead.setAttribute('aria-hidden', 'true');
@@ -624,7 +629,10 @@ function plsThumb(p) {
   }
   const th = plsEl('span', 'th');
   const src = Array.isArray(p.thumb) ? p.thumb.filter((x) => x && typeof x.url === 'string') : [];
-  if (src.length) {
+  const key = src.length ? `${p.id}\n${src[0].url}` : '';
+  const kept = plsImgs.get(key);
+  if (kept) th.append(kept);
+  else if (src.length && kept !== null) {
     const img = document.createElement('img');
     img.alt = '';
     img.loading = 'lazy';
@@ -636,12 +644,10 @@ function plsThumb(p) {
     }
     img.src = src[0].url;
     // A dead link shows YouTube's empty tile rather than a broken-image glyph.
-    img.addEventListener('error', () => img.remove(), { once: true });
-    const key = src[0].url;
-    if (!plsSeen.has(key)) {
-      img.classList.add('fresh');
-      img.addEventListener('load', () => { plsSeen.add(key); img.classList.add('shown'); }, { once: true });
-    }
+    img.addEventListener('error', () => { plsImgs.set(key, null); img.remove(); }, { once: true });
+    img.classList.add('fresh');
+    img.addEventListener('load', () => img.classList.add('shown'), { once: true });
+    plsImgs.set(key, img);
     th.append(img);
   }
   lead.append(stk, th);

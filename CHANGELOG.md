@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.0.17
+
+- **Thumbnails no longer flicker while playlists load.** The list redraws many times a second as playlists arrive, and each redraw made every row's picture anew, so pictures blinked blank and restarted their fade-in for a few seconds. Each playlist's picture is now made once and kept, so it fades in once and then stays.
+
 ## 2.0.16
 
 - **One way to create a playlist.** The sheet had two create buttons that did the same thing: a "Create playlist …" row under the results and "New playlist" in the footer. Now there is only "New playlist", where YouTube puts it. It opens a small form in the footer, as YouTube's own does: a title (filled in from your search, selected so typing replaces it), a Private / Unlisted / Public menu, Cancel and Create.
