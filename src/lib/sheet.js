@@ -814,7 +814,9 @@ const PLS_PRIVACY = [
 //   busy       aria-busy: a write is in flight
 //   disabled   aria-disabled: nothing to do here until it settles
 //   mark       the trailing bookmark path
-//   word       the state word in the subtitle, so colour is never the sole carrier
+//   word       the state word in the subtitle, or '' for none. Membership has no
+//              word: the filled bookmark says it, and filled versus outline is a
+//              shape, so colour is still never the sole carrier
 //   say        what the accessible name adds after the title
 //   sayCount   whether the accessible name repeats privacy and count. The removal
 //              states do not, and that is kept exactly as shipped.
@@ -836,7 +838,7 @@ const PLS_ROW_STATES = {
     sayCount: false, tip: ' — couldn’t be removed. Click to try again.',
   },
   member: {
-    cls: 'mem', mark: PLS_BOOKMARKED, word: 'Already in', say: ', already in this playlist. Activate to remove',
+    cls: 'mem', mark: PLS_BOOKMARKED, word: '', say: ', already in this playlist. Activate to remove',
     sayCount: true,
   },
   idle: { cls: '', mark: PLS_BOOKMARK, word: '', say: '', sayCount: true },
@@ -1381,7 +1383,8 @@ export function createSheet({
     if (rs.disabled) b.setAttribute('aria-disabled', 'true');
 
     // The subtitle reads as YouTube's does — privacy first — then the count, then
-    // the state word, so every state is written down rather than left to the icon.
+    // the state word of a session change. Membership adds no word: the filled
+    // bookmark carries it.
     const line = plsEl('span', 'sub');
     const facts = [];
     if (priv) facts.push(plsEl('span', 'pv', priv));

@@ -12,7 +12,7 @@ This extension opens a searchable picker covering **every** playlist you own, in
 - **Works from every save surface.** The watch page, the home feed `⋮`, search results, channel pages, the watch sidebar, subscriptions, history, playlist rows.
 - **Ways in that don't depend on YouTube's page:** the toolbar icon, right-click on a video link or a watch page, and `Alt`+`S` (`Option`+`S` on Mac). These use only the URL, so they survive a YouTube redesign, and they're the only way to save a Short (which has no Save button of its own).
 - **Find a playlist** with `Alt`+`P` (`Option`+`P` on Mac), or the toolbar icon on a YouTube page with no video. Same picker; choosing a row opens the playlist.
-- **Shows what's already saved.** YouTube reports membership for 200 playlists. The rest are checked in the background by reading each playlist, and rows gain their "already in" mark as answers arrive.
+- **Shows what's already saved.** YouTube reports membership for 200 playlists. The rest are checked in the background by reading each playlist, and rows gain their filled bookmark as answers arrive.
 - **Brand-channel accounts work.** If your playlists live on a channel rather than your personal account, the extension acts as that channel.
 - **Search by words, in any order**, ignoring case and accents. Rows show each playlist's privacy and video count.
 - **Sort** by YouTube's recent order, A to Z, or Z to A. Playlists the video is already in always come first.

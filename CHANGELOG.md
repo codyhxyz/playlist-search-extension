@@ -1,8 +1,9 @@
 # Changelog
 
-## Unreleased
+## 2.0.20
 
-- Store summary no longer lists the keyboard shortcuts (added in 2.0.12 and 2.0.14). It now reads: "Search every playlist you own from YouTube's Save button, past the 200 YouTube shows." No code changes; it reaches the store with the next release.
+- **Playlists the video is already in no longer say "Already in".** The filled bookmark on the right already shows it, so the row's second line is just its video count (and privacy, where shown). Screen readers still hear "already in this playlist".
+- Store summary no longer lists the keyboard shortcuts (added in 2.0.12 and 2.0.14). It now reads: "Search every playlist you own from YouTube's Save button, past the 200 YouTube shows."
 
 ## 2.0.19
 

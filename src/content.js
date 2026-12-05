@@ -378,7 +378,7 @@ async function plsHandleIntent(videoId, source) {
   // Past the 200 that get_add_to_playlist reports, membership is unknown. Settle
   // it in the background by walking those playlists' own contents — correct but
   // slow (~9 s for 56 playlists), so it never blocks the sheet: rows gain their
-  // "Already in" mark as answers arrive. Skipped when the fast path failed, or
+  // filled bookmark as answers arrive. Skipped when the fast path failed, or
   // answered with <=1 row (the missing-delegation canary): then nearly EVERY row
   // is unknown, and walking a whole library is not a refinement, it is a crawl.
   if (finding || !picker || picker.length <= 1 || tail.signal.aborted) return;
