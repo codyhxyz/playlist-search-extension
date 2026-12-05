@@ -50,9 +50,13 @@
 //           rows are not save targets — so they group above the targets in
 //           every mode, and the cursor opens on the first row that Enter can
 //           actually act on.
-// VIEWPORT  "Save to..." · video title · field (count inside) + order · list ·
-//           "New playlist". The raw video id remains diagnostic-only on the host
-//           element. The status footer exists only for a useful transient
+// VIEWPORT  The video's name · field (count inside) + order · list · "New
+//           playlist". The heading is the video being saved, not the words
+//           "Save to...": the placeholder and the dialog's name already say
+//           what the sheet does, and which video it is for is the one thing
+//           only the heading can say. The finder has no video and is headed
+//           "Your playlists". The raw video id remains diagnostic-only on the
+//           host element. The status footer exists only for a useful transient
 //           status, Undo, or removal confirmation. Rows carry a video count when
 //           YouTube reported one. Top-anchored, so the sheet grows down to a
 //           ceiling and shrinks with the query.
@@ -92,8 +96,8 @@ const PLS_BOOKMARK = 'M19 2H5a2 2 0 00-2 2v16.887c0 1.266 1.382 2.048 2.469 1.39
 const PLS_BOOKMARKED = 'M19 2H5a2 2 0 00-2 2v16.887c0 1.266 1.382 2.048 2.469 1.399L12 18.366l6.531 3.919c1.087.652 2.469-.131 2.469-1.397V4a2 2 0 00-2-2Z';
 const PLS_CROSS = 'M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z';
 const PLS_PLUS = 'M12 3a1 1 0 00-1 1v7H4a1 1 0 000 2h7v7a1 1 0 002 0v-7h7a1 1 0 000-2h-7V4a1 1 0 00-1-1Z';
-// The comments section's "Sort by" glyph. One glyph for every ordering on
-// purpose — the mode is carried by the word beside it.
+// The comments section's "Sort by" glyph. One glyph for every ordering: which
+// one is live is in the button's tooltip and its accessible name.
 const PLS_SORT = 'M21 5H3a1 1 0 000 2h18a1 1 0 100-2Zm-6 6H3a1 1 0 000 2h12a1 1 0 000-2Zm-6 6H3a1 1 0 000 2h6a1 1 0 000-2Z';
 
 // Wrap emoji runs so they stop out-shouting the text they sit beside.
@@ -241,33 +245,28 @@ dialog:not([open])::backdrop { opacity: 0; transition-duration: 150ms; }
 svg.i { display: block; width: 24px; height: 24px; fill: currentColor; flex: none; }
 
 /* ── header: yt-panel-header-view-model, then the search field ─────────────── */
-/* Three rows: the title with the close button, the video's name, the field
-   with the order. The close button shares its column with the order pill,
-   which is wider, so it is pinned to the column's end (see .x): 8px in from
-   the top and the right, centred on the title. */
+/* Two rows: the heading with the close button, the field with the order. The
+   heading row is always two heading lines tall (48px) and both of its cells
+   are centred in it. A video's name is one line or two, and it arrives after
+   the sheet is on screen: a one-line name sits level with the close button, a
+   two-line name fills the row, and neither moves the search field. The second
+   column is the sheet's icon column: the close button, the order button under
+   it and every row's bookmark are centred on one vertical line, 28px in from
+   the right edge. */
 .head {
-  flex: none; display: grid; grid-template-columns: minmax(0,1fr) auto;
-  grid-template-areas: "ttl x" "vid vid" "q sort";
+  flex: none; display: grid; grid-template-columns: minmax(0,1fr) 40px;
+  grid-template-areas: "ttl x" "q sort"; grid-template-rows: 48px auto;
   align-items: center; column-gap: 8px;
   padding: 8px 8px 12px 16px;
 }
+/* The video's name, or "Your playlists" in the finder. Cut off after two lines;
+   the whole name is its tooltip. */
 .ttl {
-  grid-area: ttl; margin: 0; min-width: 0;
-  font: 700 18px/26px var(--sans); color: var(--fg);
-  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  grid-area: ttl; margin: 0; min-width: 0; max-height: 48px;
+  font: 700 18px/24px var(--sans); color: var(--fg); text-align: left;
+  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2;
+  overflow: hidden;
 }
-/* The title row is as tall as the close button, 7px more than the title above
-   and below; the name is pulled back up to sit 2px under the title. It runs
-   the sheet's full width, to the 16px inset the rows keep. */
-.vid {
-  grid-area: vid; min-width: 0; margin: -5px 8px 0 0; overflow: hidden;
-  text-overflow: ellipsis; white-space: nowrap; color: var(--fg-2);
-  font: 400 12px/18px var(--sans); text-align: left;
-}
-/* A Save sheet holds the line for the video's name even before it arrives, so
-   the name landing late cannot push the search field down mid-keystroke. */
-.vid:empty:not(.hold) { display: none; }
-.vid.hold:empty { height: 18px; }
 /* Text-mono icon button, size M: 40px round, hover wash is the outline token. */
 .x {
   all: initial; grid-area: x; justify-self: end;
@@ -311,17 +310,28 @@ input::placeholder { color: var(--fg-2); }
 }
 .readout:empty { display: none; }
 
+/* ── the order ─────────────────────────────────────────────────────────────── */
+/* The close button's twin: a text-mono icon button, size M, in the icon column
+   beside the field. It carries no word. The order it would name is a tooltip
+   and the accessible name (see paintSort), and what a press did is visible in
+   the rows, which glide to their new places. It was a 32px tonal pill with the
+   order's name in it until 2.0.23: a filled shape beside an outlined one. */
+.sort {
+  all: initial; grid-area: sort; margin-top: 12px;
+  display: grid; place-items: center; width: 40px; height: 40px;
+  border-radius: 20px; cursor: pointer; color: var(--fg);
+}
+
 /* ── buttons: button-shape-next, mono ──────────────────────────────────────── */
-.sort, .priv, .confirm button, .undo, .review-button {
+.priv, .confirm button, .undo, .review-button {
   all: initial; box-sizing: border-box; flex: none;
   display: inline-flex; align-items: center; justify-content: center;
   height: 32px; padding: 0 12px; border-radius: 16px;       /* size S */
   font: 500 12px/32px var(--sans); white-space: nowrap;
   color: var(--fg); cursor: pointer;
 }
-.sort, .priv { background-color: var(--tonal); }              /* tonal */
-.sort { grid-area: sort; margin: 12px 8px 0 0; }
-.sort svg.i, .priv svg.i { width: 16px; height: 16px; margin: 0 4px 0 -4px; }
+.priv { background-color: var(--tonal); }                     /* tonal */
+.priv svg.i { width: 16px; height: 16px; margin: 0 4px 0 -4px; }
 .confirm :is(.danger, .primary) { background-color: var(--filled); color: var(--on-filled); } /* filled */
 .confirm .primary:disabled { background-color: var(--tonal); color: var(--fg-2); cursor: default; }
 .undo, .review-button:first-child { color: var(--cta); }
@@ -331,7 +341,8 @@ input::placeholder { color: var(--fg-2); }
 /* Hover only where there is a pointer that hovers: on touch, :hover latches
    after a tap and reads as a stuck selection. */
 @media (hover: hover) {
-  .sort:hover, .priv:hover { background-color: var(--tonal-hov); }
+  .sort:hover { background-color: var(--line); }                                           /* text */
+  .priv:hover { background-color: var(--tonal-hov); }
   .confirm button:hover, .undo:hover, .review-button:hover { background-color: var(--line); } /* text */
   .confirm :is(.danger, .primary:not(:disabled)):hover { background-color: var(--filled-hov); }
 }
@@ -346,13 +357,11 @@ input::placeholder { color: var(--fg-2); }
   :is(.x, .sort, .priv, .confirm button, .undo, .new-btn, .review-button):not(:disabled):active { scale: .96; }
 }
 /* Focus rings: pills wear theirs outside; the full-bleed list items and the
-   round close button wear theirs inset, where nothing clips it. */
-:is(.sort, .priv, .confirm button, .undo, .new-btn, .review-button):focus-visible {
+   two round icon buttons wear theirs inset, where nothing clips it. */
+:is(.priv, .confirm button, .undo, .new-btn, .review-button):focus-visible {
   outline: 2px solid var(--fg); outline-offset: 2px;
 }
-:is(.x, .row):focus-visible { outline: 2px solid var(--fg); outline-offset: -2px; }
-/* Held to one width so cycling cannot move the query field. */
-.sl { min-width: 40px; text-align: left; }
+:is(.x, .sort, .row):focus-visible { outline: 2px solid var(--fg); outline-offset: -2px; }
 
 /* ── list: yt-list-view-model of compact, tappable, in-popup list items ────── */
 .list {
@@ -833,12 +842,9 @@ const PLS_SORTS = [
   // endpoint returns them (innertube.js orderLikePicker), and this mode keeps that
   // order inside each membership group. Members still group first (see plsOrder):
   // 2.0.5 left them where YouTube puts them, and users asked for them back on top.
-  { id: 'recent', label: 'Recent', say: 'recently added, YouTube order', cmp: (x, y) => x.i - y.i },
+  { id: 'recent', say: 'recently added, YouTube order', cmp: (x, y) => x.i - y.i },
   {
     id: 'match',
-    // Short on screen, complete in the accessible name — the header stays compact
-    // for "Best match" and every neighbour in it is already eliding.
-    label: 'Match',
     // Where the query lands in the title, then the shorter title, then A→Z. With
     // an empty field there is no match to rank by, so it resolves to A→Z rather
     // than to an order nobody could explain.
@@ -846,8 +852,8 @@ const PLS_SORTS = [
     cmp: (x, y, q) =>
       (q.length ? x.pos - y.pos || x.p.title.length - y.p.title.length : 0) || plsAZ(x.p, y.p),
   },
-  { id: 'az', label: 'A → Z', say: 'A to Z', cmp: (x, y) => plsAZ(x.p, y.p) },
-  { id: 'za', label: 'Z → A', say: 'Z to A', cmp: (x, y) => -plsAZ(x.p, y.p) },
+  { id: 'az', say: 'A to Z', cmp: (x, y) => plsAZ(x.p, y.p) },
+  { id: 'za', say: 'Z to A', cmp: (x, y) => -plsAZ(x.p, y.p) },
 ];
 
 // Privacy for a playlist created from the sheet. Private is the default because
@@ -1056,8 +1062,9 @@ export function createSheet({
   closeBtn.append(plsIcon(PLS_CROSS));
 
   const head = plsEl('header', 'head');
-  // YouTube's own heading for this sheet, word for word.
-  const ttl = plsEl('h2', 'ttl', finding ? 'Your playlists' : 'Save to...');
+  // The heading is the video being saved. The finder has no video.
+  const ttl = plsEl('h2', 'ttl', finding ? 'Your playlists' : '');
+  ttl.dir = 'auto';
 
   const list = plsEl('div', 'list');
   list.id = uid + '-l';
@@ -1094,19 +1101,18 @@ export function createSheet({
   // The id is diagnostic, not user-facing: it goes on the host element where
   // console-poking and e2e specs can still reach it, and never on screen.
   if (videoId) host.setAttribute('data-video-id', videoId);
-  const vid = plsEl('div', 'vid');
-  vid.dir = 'auto';
-  if (videoId) vid.classList.add('hold');
-  // `setTitle` lets the caller fill this in once the name has been fetched,
-  // which happens after the sheet is already on screen — the sheet must open
-  // instantly on intent, so nothing in it waits on a network round trip. A name
-  // that lands late fades into the line held for it.
+  // `setTitle` lets the caller fill the heading in once the name has been
+  // fetched, which happens after the sheet is already on screen — the sheet
+  // must open instantly on intent, so nothing in it waits on a network round
+  // trip. A name that lands late fades into the row held for it (see .head).
+  // The finder's heading is fixed: it has no video to name.
   function setTitle(t) {
+    if (finding) return;
     const name = t == null ? '' : String(t).trim();
-    const late = !vid.textContent && name && dlg.open;
-    vid.textContent = name;
-    plsAttr(vid, 'title', name);
-    if (late) plsAnimate(vid, [{ opacity: 0 }, { opacity: 1 }], 200, 'ease-out');
+    const late = !ttl.textContent && name && dlg.open;
+    ttl.textContent = name;
+    plsAttr(ttl, 'title', name);
+    if (late) plsAnimate(ttl, [{ opacity: 0 }, { opacity: 1 }], 200, 'ease-out');
   }
   setTitle(videoTitle);
 
@@ -1118,14 +1124,13 @@ export function createSheet({
   // typing anywhere puts focus straight back in the query (see the keydown
   // handler), so wandering here never costs the common path a keystroke.
   let sortIdx = Math.max(0, PLS_SORTS.findIndex((s) => s.id === sort));
-  const sortLabel = plsEl('span', 'sl');
   const sortBtn = plsEl('button', 'sort');
   sortBtn.type = 'button';
-  sortBtn.append(plsIcon(PLS_SORT), sortLabel);
+  sortBtn.append(plsIcon(PLS_SORT));
 
+  // The button is an icon: the order it is on is said here and nowhere else.
   function paintSort() {
     const s = plsSortAt(sortIdx);
-    sortLabel.textContent = s.label;
     // The name is the announcement: activating a cycling button re-reads it, so
     // the change is spoken without hijacking the status line's live region —
     // that region is reserved for what happened to the user's playlists.
@@ -1192,7 +1197,7 @@ export function createSheet({
   }
 
   // DOM order is tab order: close, then the field, then — one Tab away — the sort.
-  head.append(ttl, vid, closeBtn, field, sortBtn);
+  head.append(ttl, closeBtn, field, sortBtn);
 
   const foot = plsEl('div', 'foot');
   foot.append(status, confirmRemove, undoBtn);

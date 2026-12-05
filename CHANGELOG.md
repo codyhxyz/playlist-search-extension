@@ -1,5 +1,13 @@
 # Changelog
 
+## 2.0.23
+
+- **The heading is the video you are saving.** Its name is now the sheet's title, in the large bold type, on up to two lines, with the whole name in its tooltip. It used to sit under the title in small grey type, cut off after one line.
+- **Removed:** the words "Save to..." at the top. The search field already reads "Save to playlist" until your playlists load. The playlist finder is still headed "Your playlists".
+- **The sort button is an icon.** It was a small grey pill reading "Recent" beside the outlined search field. It is now a round icon button like the close button, directly under it and above the bookmarks, and the search field is 48px wider.
+- **Removed:** the name of the current order ("Recent", "Match", "A → Z", "Z → A") is no longer on screen. Hover the sort button to read it; screen readers still hear it. Clicking still cycles the four orders.
+- **Changed:** the header is 5px shorter, so the search field sits 5px higher. The space for the video's name is held from the moment the sheet opens, so the field does not move when a name arrives, whether it takes one line or two.
+
 ## 2.0.22
 
 - **A playlist you took the video out of can be saved to again.** After Undo, or after removing the video from a playlist, that row did nothing until the sheet was closed and reopened. Clicking it, or pressing Enter on it, now puts the video back.
