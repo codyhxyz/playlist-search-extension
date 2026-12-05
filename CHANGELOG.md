@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.0.22
+
+- **A playlist you took the video out of can be saved to again.** After Undo, or after removing the video from a playlist, that row did nothing until the sheet was closed and reopened. Clicking it, or pressing Enter on it, now puts the video back.
+
 ## 2.0.21
 
 - **YouTube tabs that were already open work without a reload.** After an install, an update, turning the extension back on or allowing YouTube access, those tabs did nothing until reloaded, and nothing said why. The extension now starts in them straight away: the shortcuts, the toolbar icon and the right-click item work at once, and after an update so does YouTube's Save button. After a first install or allowing access, the tab says so and asks for a reload if YouTube's Save button doesn't open the sheet.

@@ -387,7 +387,7 @@ input::placeholder { color: var(--fg-2); }
   color: var(--fg); cursor: pointer; background-color: transparent;
   -webkit-tap-highlight-color: transparent;
 }
-.row.busy, .row.removed { cursor: default; }
+.row.busy { cursor: default; }
 /* Full-bleed and square, exactly as YouTube's own rows hover. The keyboard
    cursor wears the same wash — it is the same "you are here".
    A row's wash does not ease, in or out (MOTION: hovering and the arrow keys
@@ -396,8 +396,8 @@ input::placeholder { color: var(--fg-2); }
    refresh, a save that moves a row), and a wash that faded there would blink
    on every one of them. */
 .row.on { background-color: var(--hov); }
-@media (hover: hover) { :where(.list:not(.kb)) .row:not(.busy,.removed):hover { background-color: var(--hov); } }
-.row:not(.busy,.removed):active { background-color: var(--tonal-hov); }
+@media (hover: hover) { :where(.list:not(.kb)) .row:not(.busy):hover { background-color: var(--hov); } }
+.row:not(.busy):active { background-color: var(--tonal-hov); }
 /* A row gliding past others rides above them on the sheet's own colour, so two
    titles never overprint mid-move. */
 .row.lift { position: relative; z-index: 1; background-color: var(--bg) !important; }
@@ -884,7 +884,9 @@ const PLS_ROW_STATES = {
     tip: ' — couldn’t be saved. Click to try again.',
   },
   removing: { cls: 'busy', busy: true, disabled: true, mark: PLS_BOOKMARK, word: 'Removed', say: ', removing', sayCount: false },
-  removed: { cls: 'removed', disabled: true, mark: PLS_BOOKMARK, word: 'Removed', say: ', removed', sayCount: false },
+  // Settled, so it is a target again: a save that was undone, or a video that
+  // was taken out, can go straight back in.
+  removed: { cls: '', mark: PLS_BOOKMARK, word: 'Removed', say: ', removed. Activate to save again', sayCount: false },
   'remove-error': {
     cls: 'fail', mark: PLS_BOOKMARKED, word: 'Retry remove', say: ', could not be removed. Activate to try again',
     sayCount: false, tip: ' — couldn’t be removed. Click to try again.',
@@ -1868,12 +1870,13 @@ export function createSheet({
     paint(true);
   }
 
-  // A saved row stays pickable: picking it arms removal, exactly like a row that
-  // was already a member when the sheet opened. `member` is set on success, so the
-  // add path can never see it again.
+  // Only a write in flight holds a row. Every settled state is pickable, and
+  // `member` (set when a write lands) says which way the pick goes: a saved row
+  // arms removal, exactly like a row that was already a member when the sheet
+  // opened, and a removed row saves again.
   function canPick(p) {
     const cur = state.get(p.id);
-    return cur !== 'adding' && cur !== 'removing' && cur !== 'removed';
+    return cur !== 'adding' && cur !== 'removing';
   }
 
   // A failure line: what failed, then why when the data layer knows (offline,
