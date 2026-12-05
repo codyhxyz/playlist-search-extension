@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Store summary no longer lists the keyboard shortcuts (added in 2.0.12 and 2.0.14). It now reads: "Search every playlist you own from YouTube's Save button, past the 200 YouTube shows." No code changes; it reaches the store with the next release.
+
 ## 2.0.19
 
 - **The close button is back in the corner.** Since 2.0.2 the ✕ sat 48px in from the sheet's right edge and a little below the title, lined up with nothing. It is now 8px from the top and the right, level with "Save to..." and directly above the bookmarks.
