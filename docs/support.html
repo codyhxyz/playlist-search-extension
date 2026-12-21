@@ -3,6 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, follow">
+  <link rel="canonical" href="https://playlist.codyh.xyz/support.html">
   <title>YouTube Playlist Search Support</title>
   <style>
     body { font-family: Arial, sans-serif; margin: 40px auto; max-width: 760px; line-height: 1.6; padding: 0 16px; }
@@ -28,8 +30,10 @@
 
   <h2>Known limitations</h2>
   <p>
-    The extension depends on YouTube's current DOM structure. If YouTube ships a major UI change,
-    the search bar may need an update.
+    The v2 extension renders in a closed shadow root outside YouTube's app DOM
+    and talks to YouTube's InnerTube API, rather than scraping playlist data from the page.
+    If YouTube changes its Save request or InnerTube response format, an update may be needed.
   </p>
+  <p><a href="https://playlist.codyh.xyz/">Back to YouTube Playlist Search</a></p>
 </body>
 </html>
