@@ -515,6 +515,13 @@ function logInjectionFailure(err) {
   console.error('[pls][sw] could not bring open YouTube tabs up — they work again once reloaded.', err?.message ?? err);
 }
 
+// Chrome opens this page when the user removes the extension. The URL is fixed and
+// carries nothing about the user or their use (PRIVACY.md promises that). Chrome
+// remembers it; setting it on every worker start covers updates as well as installs.
+chrome.runtime
+  .setUninstallURL('https://playlist.codyh.xyz/goodbye.html')
+  .catch((e) => console.error('[pls][sw] uninstall page not set', e));
+
 // Every worker start reconciles registrations; the first start of an extension
 // lifetime (install, update, re-enable, browser start) also injects into open tabs.
 void injectOncePerLifetime().catch(logInjectionFailure);

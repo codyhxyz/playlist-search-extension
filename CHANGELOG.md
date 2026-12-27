@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.0.24
+
+- **A goodbye page when you remove the extension.** Chrome opens a short page on playlist.codyh.xyz with an email address for feedback. The address it opens carries no information about you or your use, and the page has no analytics.
+
 ## 2.0.23
 
 - **The heading is the video you are saving.** Its name is now the sheet's title, in the large bold type, on up to two lines, with the whole name in its tooltip. It used to sit under the title in small grey type, cut off after one line.

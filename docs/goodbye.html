@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <!-- Chrome opens this page when the extension is removed (setUninstallURL in
+       src/background.js). Installed copies point here, so the URL must not move.
+       No scripts or analytics: PRIVACY.md says so. -->
+  <meta name="robots" content="noindex, follow">
+  <title>Sorry to see you go | YouTube Playlist Search</title>
+  <link rel="icon" type="image/png" href="favicon.png">
+  <style>
+    :root { color-scheme: light dark; --bg: #181818; --fg: #f5f5f5; --muted: #bdbdbd; }
+    @media (prefers-color-scheme: light) {
+      :root { --bg: #faf9f7; --fg: #202020; --muted: #606060; }
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--bg); color: var(--fg); font: 18px/1.55 system-ui, sans-serif; }
+    main { max-width: 680px; min-height: 100svh; margin: auto; padding: 32px 24px; display: flex; flex-direction: column; justify-content: center; }
+    header { display: flex; align-items: center; gap: 14px; margin-bottom: 32px; font-weight: 650; }
+    h1 { margin: 0 0 16px; font-size: clamp(34px, 6vw, 46px); line-height: 1.1; letter-spacing: -.03em; text-wrap: balance; }
+    p { margin: 0; color: var(--muted); }
+    a { color: var(--fg); font-weight: 600; text-underline-offset: 4px; overflow-wrap: anywhere; }
+    :focus-visible { outline: 3px solid var(--fg); outline-offset: 4px; }
+  </style>
+</head>
+<body>
+  <main>
+    <header><img src="icon.png" width="48" height="48" alt="">YouTube Playlist Search</header>
+    <h1>I’m sorry to see you go.</h1>
+    <p>If there’s anything I can do to improve this extension, I invite you to send me an email directly: <a href="mailto:chergenroeder135@gmail.com?subject=YouTube%20Playlist%20Search">chergenroeder135@gmail.com</a></p>
+  </main>
+</body>
+</html>
