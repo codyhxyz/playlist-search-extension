@@ -25,9 +25,10 @@
 //
 //  2. **A fixed-offset regex over the blob was luck.** The real layout is field 111 →
 //     field 1 = videoId, with an optional trailing field 5 that differs by surface
-//     (present on watch, absent on feed). We walk the protobuf properly and report
-//     which field path the id came from, so drift shows up in the log instead of as a
-//     silently wrong id.
+//     (present on watch, absent on feed). We walk the protobuf properly and read the
+//     id from 111.1 and nowhere else. Another id-shaped field is not a second answer:
+//     it could be a different video. If YouTube moves the id, the Save fails out loud
+//     in the tab (background.js) instead of opening the sheet for a guess.
 
 /** The one spelling of "11 chars of base64url"; every id regex below is built from it. */
 const ID11 = '[A-Za-z0-9_-]{11}';
@@ -37,6 +38,9 @@ export const VIDEO_ID = new RegExp(`^${ID11}$`);
 
 /** YouTube's own semantic name for the add-to-playlist panel. Our gate. */
 export const ADD_TO_PLAYLIST_PANEL = 'PAadd_to_playlist';
+
+/** Where that panel's `params` names its video: field 111, then field 1 (2026-08-28). */
+const PARAMS_VIDEO_FIELD = '111.1';
 
 // Id-bearing URL paths: /shorts/<id>, /embed/<id>, /live/<id>, /v/<id>; and youtu.be/<id>.
 const PATH_ID = new RegExp(`^/(?:shorts|embed|live|v)/(${ID11})`);
@@ -155,23 +159,12 @@ function ascii(b) {
 }
 
 /**
- * Could this field be a nested base64 blob worth decoding? Continuation tokens embed
- * another (possibly percent-encoded) token; anything under 12 bytes is too short to be one.
- * @param {Uint8Array} bytes  the field's raw bytes
- * @param {string} s          the same bytes as a latin-1 string
- */
-function looksLikeNestedB64(bytes, s) {
-  return bytes.length >= 12 && /^[A-Za-z0-9_%+/=-]+$/.test(s);
-}
-
-/**
- * Collect every plausible videoId inside a base64 protobuf blob, with its field path,
- * following one level of nested base64 (continuation tokens embed another token).
+ * Every videoId-shaped field inside a base64 protobuf blob, with its field path.
+ * An empty list for a blob that does not decode.
  * @param {string} b64
- * @param {number} depth
  * @returns {Array<{id: string, path: string}>}
  */
-export function idsInBlob(b64, depth = 1) {
+export function idsInBlob(b64) {
   /** @type {Array<{id: string, path: string}>} */
   const found = [];
   let bytes;
@@ -183,108 +176,74 @@ export function idsInBlob(b64, depth = 1) {
   for (const f of protoFields(bytes)) {
     const s = ascii(f.bytes);
     if (VIDEO_ID.test(s)) found.push({ id: s, path: f.path });
-    else if (depth > 0 && looksLikeNestedB64(f.bytes, s)) {
-      for (const inner of idsInBlob(s, depth - 1)) found.push({ id: inner.id, path: f.path + '/' + inner.path });
-    }
   }
   return found;
-}
-
-/**
- * Does this base64 protobuf blob mention `needle` anywhere, including one level of
- * nested base64? Used to recognise a restored/paginated add-to-playlist panel whose
- * name is buried in the continuation token rather than stated as `panelId`.
- * @param {string} b64
- * @param {string} needle
- * @param {number} depth
- */
-export function blobMentions(b64, needle, depth = 1) {
-  let bytes;
-  try {
-    bytes = b64ToBytes(b64);
-  } catch {
-    return false;
-  }
-  if (ascii(bytes).includes(needle)) return true;
-  if (depth <= 0) return false;
-  for (const f of protoFields(bytes)) {
-    const s = ascii(f.bytes);
-    if (looksLikeNestedB64(f.bytes, s) && blobMentions(s, needle, depth - 1)) return true;
-  }
-  return false;
 }
 
 // ───────────────────────── the gate ─────────────────────────
 
 /**
  * "Is this observation the user asking to save a video?" — semantic, not structural.
- * Returning false for the Ask/YouChat panel is correct behaviour, not a miss.
+ * Two requests qualify: `get_panel` naming the add-to-playlist panel, which is what
+ * every Save button sent on 2026-08-28, and `get_add_to_playlist`, whose path states
+ * its purpose. Returning false for the Ask/YouChat panel is correct behaviour, not a
+ * miss. (The add-to-playlist panel has no continuation token, 2026-08-28, so there is
+ * no follow-up page request to recognise.)
  * @param {unknown} path
  * @param {any} body
  */
 export function isAddToPlaylist(path, body) {
   if (!body || typeof body !== 'object') return false;
   if (body.panelId === ADD_TO_PLAYLIST_PANEL) return true;
-  if (typeof path === 'string' && path.includes('get_add_to_playlist')) return true;
-  // Paginated / restored panels carry the panel name inside the continuation token.
-  if (typeof body.continuation === 'string' && blobMentions(body.continuation, ADD_TO_PLAYLIST_PANEL)) return true;
-  return false;
+  return typeof path === 'string' && path.includes('get_add_to_playlist');
 }
 
-// ───────────────────────── one resolution path ─────────────────────────
+// ───────────────────────── which video ─────────────────────────
+
+/** A video and where it was read from, or null and why there was none. @typedef {{videoId: string | null, from?: string, why?: string}} Resolved */
 
 /**
- * Ordered by how directly the source states the answer. Every step it tried is kept
- * so a failure can print the whole trail instead of "undefined".
- *
- * @param {any} body        the InnerTube request body (or {} for the zero-DOM floor)
- * @param {{linkUrl?: string, srcUrl?: string, tabUrl?: string}} ctx
- * @returns {{videoId: string | null, from: string | null, tried: string[], note?: string}}
+ * The video a Save request is for, read from the one place that request names it:
+ *   get_panel {panelId: PAadd_to_playlist, params}  -> params, protobuf field 111.1
+ *   get_add_to_playlist {videoIds: [id]}            -> its single entry (the endpoint
+ *                                                      rejects any other count)
+ * Nothing else is read. Not another id-shaped field, and not the tab's URL: YouTube's
+ * Save is also on sidebar and playlist rows, so either can be a different video from
+ * the one clicked. A request that does not name its video there resolves to null,
+ * with what it did carry, so the caller can fail out loud.
+ * @param {any} body  a request isAddToPlaylist() accepted
+ * @returns {Resolved}
  */
-export function resolveVideoId(body = {}, ctx = {}) {
-  /** @type {string[]} */
-  const tried = [];
-
-  if (typeof body.videoId === 'string' && VIDEO_ID.test(body.videoId)) {
-    return { videoId: body.videoId, from: 'body.videoId', tried };
+export function videoIdFromRequest(body) {
+  if (body.panelId === ADD_TO_PLAYLIST_PANEL) {
+    if (typeof body.params !== 'string') return { videoId: null, why: 'get_panel with no params' };
+    const hits = idsInBlob(body.params);
+    const hit = hits.find((h) => h.path === PARAMS_VIDEO_FIELD);
+    if (hit) return { videoId: hit.id, from: `params[field ${PARAMS_VIDEO_FIELD}]` };
+    return {
+      videoId: null,
+      why: `params (${body.params.length} chars) has nothing at field ${PARAMS_VIDEO_FIELD}; ` +
+        `id-shaped fields elsewhere: ${hits.map((h) => `${h.path}=${h.id}`).join(', ') || 'none'}`,
+    };
   }
-  tried.push('body.videoId');
-
-  if (Array.isArray(body.videoIds)) {
-    const v = body.videoIds.find((x) => typeof x === 'string' && VIDEO_ID.test(x));
-    if (v) return { videoId: v, from: 'body.videoIds[]', tried };
+  const ids = Array.isArray(body.videoIds) ? body.videoIds : [];
+  if (ids.length === 1 && typeof ids[0] === 'string' && VIDEO_ID.test(ids[0])) {
+    return { videoId: ids[0], from: 'videoIds[0]' };
   }
-  tried.push('body.videoIds[]');
+  return { videoId: null, why: `get_add_to_playlist with videoIds ${JSON.stringify(ids)}` };
+}
 
-  for (const key of ['params', 'continuation']) {
-    if (typeof body[key] !== 'string') {
-      tried.push(`body.${key} (absent)`);
-      continue;
-    }
-    const hits = idsInBlob(body[key]);
-    if (hits.length) {
-      // 111.1 is where every surface put it on 2026-08-28. Prefer it, but do not
-      // *require* it — and report which path won so drift is visible in the log.
-      const best = hits.find((h) => h.path === '111.1') || hits[0];
-      return {
-        videoId: best.id,
-        from: `body.${key}[field ${best.path}]`,
-        tried,
-        note: hits.length > 1 ? `${hits.length} candidates: ${hits.map((h) => `${h.path}=${h.id}`).join(', ')}` : undefined,
-      };
-    }
-    tried.push(`body.${key} (${body[key].length} chars, no videoId-shaped field)`);
-  }
-
-  for (const [name, url] of [
-    ['info.linkUrl', ctx.linkUrl],
-    ['info.srcUrl', ctx.srcUrl],
-    ['tab.url', ctx.tabUrl],
-  ]) {
+/**
+ * The video for an entry point that has no request to read: the right-click item,
+ * the toolbar icon and the Save shortcut. Each is about a URL the user pointed at:
+ * the link right-clicked, then the media right-clicked, then the page itself.
+ * @param {{linkUrl?: string, srcUrl?: string, pageUrl?: string}} at
+ * @returns {Resolved}
+ */
+export function videoIdFromUrls({ linkUrl, srcUrl, pageUrl }) {
+  for (const [from, url] of /** @type {const} */ ([['linkUrl', linkUrl], ['srcUrl', srcUrl], ['pageUrl', pageUrl]])) {
     const v = videoIdFromUrl(url);
-    if (v) return { videoId: v, from: name, tried };
-    tried.push(`${name} (${url ? 'no id in ' + url : 'absent'})`);
+    if (v) return { videoId: v, from };
   }
-
-  return { videoId: null, from: null, tried };
+  return { videoId: null, why: 'no video id in the link, the media or the page URL' };
 }

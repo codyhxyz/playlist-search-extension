@@ -82,7 +82,7 @@ Dependencies point one way. L4 has no idea it's running on YouTube — it takes 
 
 ### L1 — Intent: anchor on the network, not the DOM
 
-**Primary signal:** YouTube's own client, when the user clicks Save from *any* surface, POSTs to `/youtubei/v1/get_panel` with `{ panelId: "PAadd_to_playlist", params }`. We observe that from a `world: "MAIN"` content script at `document_start` that wraps `fetch`/`XHR`, `clone()`s the body (never consumes it), gunzips, and posts only `{panelId, params, continuation, videoId}` across to the isolated world.
+**Primary signal:** YouTube's own client, when the user clicks Save from *any* surface, POSTs to `/youtubei/v1/get_panel` with `{ panelId: "PAadd_to_playlist", params }`. We observe that from a `world: "MAIN"` content script at `document_start` that wraps `fetch`/`XHR`, `clone()`s the body (never consumes it), gunzips, and posts only `{panelId, params, videoIds}` across to the isolated world.
 
 Why this is the key move: **the trigger becomes a behavioral fact, not a structural guess.** "YouTube's app just told its own server the user wants to save video X" is a far stronger claim than "an element matching `ytd-add-to-playlist-renderer` appeared somewhere in the tree." It costs zero selectors and zero MutationObservers. `panelId` is the gate — `get_panel` is generic (the "Ask" panel uses it too, with no `panelId`), so the URL alone would fire our UI inside unrelated panels.
 

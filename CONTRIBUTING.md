@@ -149,7 +149,7 @@ What remains today:
 3. **Nodes only, never `innerHTML`.** YouTube enforces
    `require-trusted-types-for 'script'`. Building nodes with `createElement` /
    `textContent` / `append` sidesteps the question entirely instead of betting
-   on a content-script CSP exemption holding. `tests/test-sheet-render.mjs`
+   on a content-script CSP exemption holding. `scripts/check-ui-invariants.mjs`
    fails the build if a string-to-HTML sink appears.
 
 4. **Intent comes from behaviour, not structure.** "YouTube's app just told its
@@ -174,6 +174,43 @@ What remains today:
    observed shape. One working surface is one working surface. Before claiming a
    capability works, enumerate the set it belongs to and say which members you
    actually tested — then write it down in `architecture/coverage.md`.
+
+## The UI invariants
+
+The same lesson, one layer in: the sheet's worst bugs were not mistakes in a
+line, they were conditions the code's shape allowed. Each rule below removes
+one, and `scripts/check-ui-invariants.mjs` proves it by reading the source on
+every build. Nothing is run or simulated. If a rule fails, keep the rule.
+
+1. **A row's node lives exactly as long as its playlist is listed.** `rowFor()`
+   is the only place a row is made and `lay()` calls it only for a playlist
+   that has no row; `place()` is the only place the list's children change;
+   `draw()` patches a row in place and writes nothing when nothing changed.
+   Rows hold no playlist, no index and no listener. Rebuilding rows on every
+   render shipped a lost click (2.0.7), a strobing hover (2.0.13) and the
+   flicker on open (2.0.15), and needed a workaround for everything a rebuilt
+   node forgets. Do not add a workaround; a row that survives needs none.
+
+2. **The list's height belongs to the layout.** No inline height from script.
+   Flex sizes the list; `render()` only eases between two heights it measured.
+
+3. **Whatever the sheet registers outside its own tree takes `life.signal`.**
+   `destroy()` aborts it. No `removeEventListener`.
+
+4. **Nodes only** (rule 3 above).
+
+Three more are held by structure rather than by the check, so they are yours to
+keep: where the library is, is one value (`phase`), never a pair of flags;
+focus stays in the search field, and a control that hides gives it back
+(`hide()`); and a write is never issued for a playlist whose membership is
+unknown (`onPick` in `content.js` settles it first).
+
+The typecheck checks null (`strictNullChecks` in `tsconfig.json`); a new error is either proved present (narrow it, type it at its source) or fixed by making the absence loud, never quieted with `?? ''`, `?.`, `|| {}` or an early return.
+
+There are no tests in this repo, on purpose. A test against a YouTube we
+invented agrees with the invention. Quality here comes from removing the
+condition that makes a bug possible, and from checking the result on a real
+signed-in page.
 
 ## Reporting Bugs
 

@@ -10,6 +10,7 @@
     "types": [],
     "skipLibCheck": true,
     "strict": false,
+    "strictNullChecks": true,
     "noImplicitAny": false,
     "resolveJsonModule": false
   },

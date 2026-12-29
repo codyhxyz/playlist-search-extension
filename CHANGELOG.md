@@ -1,5 +1,67 @@
 # Changelog
 
+## 2.0.24
+
+- **A goodbye page when you remove the extension.** Chrome opens a short page on playlist.codyh.xyz with an email address for feedback. The address it opens carries no information about you or your use, and the page has no analytics.
+
+## 2.0.23
+
+- **The heading is the video you are saving.** Its name is now the sheet's title, in the large bold type, on up to two lines, with the whole name in its tooltip. It used to sit under the title in small grey type, cut off after one line.
+- **Removed:** the words "Save to..." at the top. The search field already reads "Save to playlist" until your playlists load. The playlist finder is still headed "Your playlists".
+- **The sort button is an icon.** It was a small grey pill reading "Recent" beside the outlined search field. It is now a round icon button like the close button, directly under it and above the bookmarks, and the search field is 48px wider.
+- **Removed:** the name of the current order ("Recent", "Match", "A → Z", "Z → A") is no longer on screen. Hover the sort button to read it; screen readers still hear it. Clicking still cycles the four orders.
+- **Changed:** the header is 5px shorter, so the search field sits 5px higher. The space for the video's name is held from the moment the sheet opens, so the field does not move when a name arrives, whether it takes one line or two.
+
+## 2.0.22
+
+- **A playlist you took the video out of can be saved to again.** After Undo, or after removing the video from a playlist, that row did nothing until the sheet was closed and reopened. Clicking it, or pressing Enter on it, now puts the video back.
+
+## 2.0.21
+
+- **YouTube tabs that were already open work without a reload.** After an install, an update, turning the extension back on or allowing YouTube access, those tabs did nothing until reloaded, and nothing said why. The extension now starts in them straight away: the shortcuts, the toolbar icon and the right-click item work at once, and after an update so does YouTube's Save button. After a first install or allowing access, the tab says so and asks for a reload if YouTube's Save button doesn't open the sheet.
+- **Nothing changes under a resting pointer after opening.** Rows used to be rebuilt on every update, and a library over 200 playlists gets dozens of updates in the first seconds (one per playlist past the 200 YouTube reports on). Each one recreated every row and strobed the one under the pointer. 2.0.17 kept the pictures across those rebuilds; now the row itself stays for as long as its playlist is listed and is updated in place, and an update that changes nothing touches nothing.
+- **A failed load says so.** It used to read "No playlists yet". Enter on a search with no match opens the new-playlist form only once the library has actually loaded.
+- **Every failed save is reported.** When several saves failed after the sheet closed, only the last notice appeared. They now show one after another, each with its own Try again.
+- **Undo waits for a playlist being created.** Pressed in that moment it reversed the save before it.
+- **The keyboard stays in the sheet.** Clicking a row leaves focus in the search field, so arrows, Enter and typing keep working, and a control that hides hands focus back to the field.
+- **No accidental second save.** The second click of a double-click is ignored when the first one moved a different row or button under the pointer. Pressing Enter twice across a refresh no longer saves to the next playlist.
+- **No duplicate when membership is not known yet.** Past 200 playlists the sheet learns late whether a video is already in a playlist. Saving to one of those now checks that playlist first.
+- **Dragging a text selection past the sheet's edge no longer closes it.** Closing by clicking outside needs the press to start outside too.
+- **The sheet no longer jumps.** Its height follows its contents directly, so "New playlist" moves once, straight to its place, when the review prompt or the status line comes and goes. It used to jump and slide back.
+- Long unbroken names wrap in the status line and the notice.
+- The backdrop follows YouTube's light or dark theme, like the rest of the sheet, not the system's.
+- Short windows (a laptop at high zoom) give the sheet nearly the full height.
+- Right-to-left titles are shortened at their end, and a right-to-left page no longer flips the sheet.
+- High-contrast mode draws the sheet's edge and the keyboard cursor as lines.
+- Row and button highlights appear at once on hover; they used to fade in over a tenth of a second.
+- Reopening the sheet straight after closing it works. A second request within 1.5 seconds used to be dropped.
+- The right-click item opens the playlist finder on pages with no video, as the toolbar icon and shortcut do. It used to do nothing there.
+- A YouTube Save button opens the sheet only for the video that button belongs to, read from YouTube's own request. It used to fall back to the video playing in the tab when it could not read one, which on a sidebar or playlist row is a different video. If YouTube ever stops saying which video a Save is for, a notice says Playlist Search couldn't tell, instead of the sheet opening for a guess.
+- The welcome page's status line no longer shifts the heading and button as it comes and goes.
+- The build checks the sheet's structure by reading its source (`scripts/check-ui-invariants.mjs`): rows are reused, the list is sized by layout, listeners outside the sheet end with it, and no HTML is built from strings. The typecheck now also checks for null (`strictNullChecks`).
+
+## 2.0.20
+
+- **Playlists the video is already in no longer say "Already in".** The filled bookmark on the right already shows it, so the row's second line is just its video count (and privacy, where shown). Screen readers still hear "already in this playlist".
+- Store summary no longer lists the keyboard shortcuts (added in 2.0.12 and 2.0.14). It now reads: "Search every playlist you own from YouTube's Save button, past the 200 YouTube shows."
+
+## 2.0.19
+
+- **The close button is back in the corner.** Since 2.0.2 the ✕ sat 48px in from the sheet's right edge and a little below the title, lined up with nothing. It is now 8px from the top and the right, level with "Save to..." and directly above the bookmarks.
+- **The search field keeps one width while you type.** The match count ("8 of 236") used to appear beside the field at the first letter and squeeze it narrower. The count is now inside the field, at its right edge, as in Chrome's find bar.
+- The video's name under the title uses the sheet's full width before it is cut off. It used to stop where the close button's column began.
+- **Changed:** the header is 5px taller, so "Save to..." and the search field sit 5px lower than before.
+
+## 2.0.18
+
+- **Playlists the video is already in come first.** When you save a video that is already in some of your playlists, those playlists are now at the top of the list in every sort, including while you search. Recent, the default, used to leave them wherever YouTube's order put them (since 2.0.5); the other sorts already grouped them first.
+- **Changed:** in Recent, a playlist you save to now moves up into that group straight away, and one you remove the video from moves back down, as in the other sorts. Below the group the order is still YouTube's.
+- Past 200 playlists YouTube does not say which ones hold the video, so those are checked in the background and move to the top as each answer arrives.
+
+## 2.0.17
+
+- **Thumbnails no longer flicker while playlists load.** The list redraws many times a second as playlists arrive, and each redraw made every row's picture anew, so pictures blinked blank and restarted their fade-in for a few seconds. Each playlist's picture is now made once and kept, so it fades in once and then stays.
+
 ## 2.0.16
 
 - **One way to create a playlist.** The sheet had two create buttons that did the same thing: a "Create playlist …" row under the results and "New playlist" in the footer. Now there is only "New playlist", where YouTube puts it. It opens a small form in the footer, as YouTube's own does: a title (filled in from your search, selected so typing replaces it), a Private / Unlisted / Public menu, Cancel and Create.

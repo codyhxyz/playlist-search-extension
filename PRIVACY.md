@@ -1,6 +1,6 @@
 # Privacy Policy
 
-**Last updated:** October 22, 2026
+**Last updated:** December 27, 2026
 
 ## Overview
 
@@ -10,7 +10,7 @@ As of version 2.0.0 the extension adds nothing to YouTube's own page and reads n
 
 ## Data Collection
 
-This extension does **not** collect, store, transmit, or sell personal data to the extension developer or any third party. No analytics, tracking, or remote logging is performed. The extension developer does not operate a backend server and never receives any of your data.
+This extension does **not** collect, store, transmit, or sell personal data to the extension developer or any third party. No analytics, tracking, or remote logging is performed. The extension developer does not operate a backend server, and the extension never sends the developer any of your data. (Removing the extension opens a web page; see the end of "Permissions".)
 
 Your username, email, and profile photo are ignored. The extension reads only the playlist content, the YouTube session value, and the save-request signal described below. None of it is sent to the developer or any third party.
 
@@ -70,6 +70,8 @@ Runtime diagnostics are written only to the local DevTools console. They are not
 Site access is `https://www.youtube.com/*` only. Starting with version 2.0.8, this is a **required host permission**, requested through Chrome's installation consent. No separate permission step is needed on the welcome page. You can restrict site access later through Chrome's extension controls. The extension does not run on any other site, subdomain, or scheme.
 
 A small service worker (`background.js`) registers content scripts, resolves save requests, and opens the welcome page on first install. It also maintains the local review-prompt state and allows content scripts to use `chrome.storage.session`. It never sees your playlist contents, cookies, or authentication headers. There is no toolbar popup.
+
+When you remove the extension, Chrome opens `https://playlist.codyh.xyz/goodbye.html`, a page on the developer's website with a contact email address. The address is the same for everyone and carries no information about you or your use of the extension. The page has no scripts, analytics or cookies. As with any website visit, the site's host (Vercel) receives your IP address and browser details in order to serve it.
 
 The extension does **not** request the `webRequest` permission. An earlier design used it to observe save requests; it was removed because Chrome cannot read the bodies of these particular requests at all, making the permission useless while still widening what the extension could see.
 

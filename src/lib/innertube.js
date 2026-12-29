@@ -20,6 +20,18 @@ const PLS_FALLBACK_CTX = {
 };
 const PLS_ID_RE = /^(VL)?(PL|LL|WL|FL|RD|UU|OL)/;
 
+/**
+ * The session handshake scraped from ytcfg. `context` is YouTube's own JSON blob.
+ * @typedef {{
+ *   context: any,
+ *   apiKey: string | null,
+ *   delegatedSessionId: string | null,
+ *   sessionIndex: string | null,
+ *   datasyncId: string | null,
+ * }} PlsCfg
+ */
+
+/** @type {PlsCfg | null} */
 let plsCfgCache = null;
 
 // ─────────────── context ───────────────
@@ -56,12 +68,14 @@ function plsBalancedJson(text, from) {
  * from a script body.
  * Pure — exported for tests.
  * @param {string | null | undefined} text
+ * @returns {PlsCfg | null}
  */
 export function cfgFrom(text) {
   if (!text || !text.includes('INNERTUBE_CONTEXT')) return null;
   // Tolerate quoted and unquoted keys; the trailing ':{' is what rules out
   // INNERTUBE_CONTEXT_CLIENT_NAME / _CLIENT_VERSION / _HL, which are scalars.
-  const m = text.match(/"?INNERTUBE_CONTEXT"?\s*:\s*\{/);
+  // exec (not match): a hit always carries its index, and the type says so.
+  const m = /"?INNERTUBE_CONTEXT"?\s*:\s*\{/.exec(text);
   const raw = m ? plsBalancedJson(text, m.index + m[0].length - 1) : null;
   if (!raw) return null;
   try {
@@ -92,8 +106,10 @@ export function cfgFrom(text) {
   }
 }
 
+/** @returns {PlsCfg} */
 function plsCfg() {
   if (plsCfgCache) return plsCfgCache;
+  /** @type {PlsCfg | null} */
   let hit = null, how = 'scraped-from-script-tag';
   for (const s of document.scripts) if ((hit = cfgFrom(s.textContent))) break;
   // Last resort: the whole serialized document (slow, so only if the scripts miss).
@@ -143,12 +159,16 @@ async function plsAuth() {
   // __Secure-1PAPISID -> SAPISID1PHASH, __Secure-3PAPISID -> SAPISID3PHASH.
   // Hashing the 3P cookie and still labelling it SAPISIDHASH gets a 401 on every
   // call — the fallback would fail in exactly the situation it exists to rescue.
+  /** @type {[RegExp, string][]} */
   const candidates = [
     [/(?:^|;\s*)SAPISID=([^;]+)/, 'SAPISIDHASH'],
     [/(?:^|;\s*)__Secure-1PAPISID=([^;]+)/, 'SAPISID1PHASH'],
     [/(?:^|;\s*)__Secure-3PAPISID=([^;]+)/, 'SAPISID3PHASH'],
   ];
-  let value = null, scheme = null;
+  /** @type {string | null} */
+  let value = null;
+  /** @type {string | null} */
+  let scheme = null;
   for (const [re, label] of candidates) {
     const hit = document.cookie.match(re)?.[1];
     if (hit) { value = hit; scheme = label; break; }
@@ -813,8 +833,9 @@ export async function resolveMembershipTail(videoId, playlistIds, onResolved, co
     return false;
   };
   const worker = async () => {
-    while (queue.length && !signal?.aborted) {
+    while (!signal?.aborted) {
       const id = queue.shift();
+      if (id === undefined) return; // queue drained: this worker is done
       try {
         const hit = await contains(id);
         // Re-check after the await: a walk that finished just as the sheet closed
@@ -931,7 +952,7 @@ export function parseCreateResponse(data) {
  *
  * @param {string} title
  * @param {string} [privacyStatus='PRIVATE']
- * @param {string} [videoId]
+ * @param {string | null} [videoId] absent or null (the finder): create it empty
  * @returns {Promise<{id: string, title: string}>}
  */
 export async function createPlaylist(title, privacyStatus = 'PRIVATE', videoId) {

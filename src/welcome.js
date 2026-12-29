@@ -1,13 +1,25 @@
 import { YOUTUBE_ORIGIN, hasYouTubePermission, touchesYouTube } from "./onboarding-state.js";
 
+/**
+ * An element welcome.html ships with. Missing means the page and this script
+ * disagree, so fail at load naming the id rather than later on a null.
+ * @param {string} id
+ * @returns {HTMLElement}
+ */
+function required(id) {
+  const el = document.getElementById(id);
+  if (!el) throw new Error(`welcome.html is missing #${id}`);
+  return el;
+}
+
 (() => {
-  const heading = document.getElementById("heading");
-  const permission = document.getElementById("permission");
+  const heading = required("heading");
+  const permission = required("permission");
   const grantBtn = /** @type {HTMLButtonElement} */ (document.getElementById("grant"));
   const openBtn = /** @type {HTMLButtonElement} */ (document.getElementById("open"));
   const retryBtn = /** @type {HTMLButtonElement} */ (document.getElementById("retry"));
-  const status = document.getElementById("status");
-  const version = document.getElementById("version");
+  const status = required("status");
+  const version = required("version");
   version.textContent = `v${chrome.runtime.getManifest().version}`;
 
   // Chrome formats each shortcut for this OS (⌥S on a Mac, Alt+S elsewhere) and
