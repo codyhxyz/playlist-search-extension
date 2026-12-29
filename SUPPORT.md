@@ -2,7 +2,7 @@
 
 For help with YouTube Playlist Search:
 
-- Email: chergenroeder135@gmail.com
+- Email: playlist@codyh.xyz
 - Include Chrome version, extension version, and a screenshot/video of the issue.
 
 If you are publishing this project, host `docs/support.html` and set that public URL in the Chrome Web Store support field.
