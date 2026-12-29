@@ -751,7 +751,9 @@
     </footer>
   </div>
 
-<script>
+<script type="module">
+import { parseVideoId, fetchPreview, thumbnailUrl, watchUrl } from './youtube-link.js';
+
 (function () {
   const urlInput = document.getElementById('url');
   const pasteBtn = document.getElementById('paste');
@@ -786,27 +788,6 @@
       <div><span class="k">3</span>Share any YouTube link → pick Mixtape.</div>`;
   }
 
-  // ── Video ID parse ──
-  function parseVideoId(raw) {
-    if (!raw) return null;
-    const s = raw.trim();
-    if (/^[a-zA-Z0-9_-]{11}$/.test(s)) return s;
-    let u;
-    try { u = new URL(s); } catch { return null; }
-    const host = u.hostname.replace(/^www\./, '').replace(/^m\./, '');
-    if (host === 'youtu.be') {
-      const id = u.pathname.slice(1).split('/')[0];
-      return /^[a-zA-Z0-9_-]{11}$/.test(id) ? id : null;
-    }
-    if (host === 'youtube.com' || host === 'music.youtube.com') {
-      const v = u.searchParams.get('v');
-      if (v && /^[a-zA-Z0-9_-]{11}$/.test(v)) return v;
-      const m = u.pathname.match(/^\/(shorts|embed|live)\/([a-zA-Z0-9_-]{11})/);
-      if (m) return m[2];
-    }
-    return null;
-  }
-
   function setToast(text, kind) {
     toastEl.innerHTML = text;
     toastEl.classList.remove('ok', 'err');
@@ -821,14 +802,6 @@
       if (i < idx) el.classList.add('done');
       else if (i === idx) el.classList.add('active');
     });
-  }
-
-  async function fetchPreview(id) {
-    try {
-      const r = await fetch(`https://www.youtube.com/oembed?format=json&url=https%3A%2F%2Fwww.youtube.com%2Fwatch%3Fv%3D${id}`);
-      if (!r.ok) return null;
-      return await r.json();
-    } catch { return null; }
   }
 
   async function handleUrl(raw) {
@@ -846,7 +819,7 @@
     setStage('preview');
     setToast('Link detected — cueing the tape.', 'ok');
 
-    thumbEl.src = `https://i.ytimg.com/vi/${id}/mqdefault.jpg`;
+    thumbEl.src = thumbnailUrl(id);
     titleEl.textContent = 'Loading…';
     authorEl.textContent = '';
     cassette.classList.add('show', 'loading');
@@ -858,8 +831,8 @@
 
     if (meta) {
       titleEl.textContent = meta.title || `Video ${id}`;
-      authorEl.textContent = meta.author_name || '';
-      currentMeta = { id, title: meta.title || `Video ${id}`, author: meta.author_name || '', ts: Date.now() };
+      authorEl.textContent = meta.author;
+      currentMeta = { id, title: meta.title || `Video ${id}`, author: meta.author, ts: Date.now() };
     } else {
       titleEl.textContent = `Video ${id}`;
       authorEl.textContent = '';
@@ -949,7 +922,7 @@
     if (!currentVideoId) return;
     if (navigator.vibrate) navigator.vibrate(8);
     saveRecent(currentMeta);
-    window.location.href = `https://www.youtube.com/watch?v=${currentVideoId}`;
+    window.location.href = watchUrl(currentVideoId);
   });
 
   // ── Deep-link / share target seed ──
