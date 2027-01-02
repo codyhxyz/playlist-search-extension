@@ -62,8 +62,12 @@
       "author": {
         "@type": "Person",
         "name": "Cody Hergenroeder",
-        "url": "https://www.codyh.xyz/"
-      }
+        "url": "https://www.codyh.xyz/",
+        "sameAs": [
+          "https://github.com/codyhxyz"
+        ]
+      },
+      "dateModified": "2027-01-01"
     },
     {
       "@type": "FAQPage",
@@ -871,7 +875,7 @@
     .bottom-cta h2 { font-size: 28px; }
     .slab-near-1, .slab-near-2, .slab-near-3 { display: none; }
     .slab-mid-1, .slab-mid-2, .slab-mid-3, .slab-mid-4 { opacity: 0.5; }
-    .features-sec, .faq-sec, .guides-sec { padding-left: 24px; padding-right: 24px; }
+    .features-sec, .faq-sec, .guides-sec, .howto-sec, .about-sec { padding-left: 24px; padding-right: 24px; }
     .feature-grid, .guide-grid { grid-template-columns: 1fr; }
     .features-sec h2, .faq-sec h2, .guides-sec h2 { font-size: 26px; margin-bottom: 24px; }
     footer {
@@ -1035,11 +1039,41 @@
     .oss p { font-size: 14px; }
     .bottom-cta { padding: 40px 16px 60px; }
     .bottom-cta h2 { font-size: 24px; }
-    .features-sec, .faq-sec, .guides-sec { padding-left: 16px; padding-right: 16px; }
+    .features-sec, .faq-sec, .guides-sec, .howto-sec, .about-sec { padding-left: 16px; padding-right: 16px; }
     .slab-far-1, .slab-far-2, .slab-far-3,
     .slab-mid-1, .slab-mid-2, .slab-mid-3, .slab-mid-4 { display: none; }
     footer { padding: 20px 16px; }
   }
+
+  /* ── How-to explainer ── */
+  .howto-sec, .about-sec {
+    max-width: 760px;
+    margin: 0 auto;
+    padding: 40px 40px 20px;
+  }
+  .howto-sec h2, .about-sec h2 {
+    font-size: 32px;
+    font-weight: 900;
+    letter-spacing: -0.5px;
+    margin-bottom: 18px;
+  }
+  .howto-sec h3 {
+    font-size: 19px;
+    font-weight: 800;
+    margin: 28px 0 8px;
+  }
+  .howto-sec p, .about-sec p, .howto-sec li {
+    font-size: 16px;
+    color: var(--yt-muted);
+    line-height: 1.7;
+  }
+  .howto-sec p + p, .about-sec p + p { margin-top: 12px; }
+  .howto-sec ol { margin: 8px 0 0 22px; }
+  .howto-sec li + li { margin-top: 6px; }
+  .howto-sec a, .about-sec a { color: var(--yt-red); text-decoration: none; }
+  .howto-sec a:hover, .about-sec a:hover { color: var(--yt-text); }
+  .about-sec { padding-bottom: 60px; }
+  .about-meta { font-size: 14px !important; }
 </style>
 </head>
 <body>
@@ -1225,6 +1259,42 @@
   <section class="bottom-cta">
     <h2>Your playlists miss you.</h2>
     <a class="cta" href="https://chromewebstore.google.com/detail/efgbkmnooapcpdpgmihemfpedchhmmek" target="_blank">Add to Chrome, free forever</a>
+  </section>
+
+  <!-- How to search playlists: plain explanation for people who land here from search -->
+  <section class="howto-sec" id="how-to-search">
+    <h2>How to search your YouTube playlists</h2>
+    <p>People usually mean one of two things by this, and YouTube handles them differently.</p>
+
+    <h3>Finding a video inside one playlist</h3>
+    <p>YouTube has no search box inside a playlist. On a computer, open the playlist, scroll to the bottom until no more videos load (YouTube loads about 100 at a time), then press <kbd>Ctrl</kbd>+<kbd>F</kbd> (<kbd>Cmd</kbd>+<kbd>F</kbd> on a Mac) and type part of the title. The full walkthrough, including why Ctrl+F sometimes misses a video, is in <a href="/search-youtube-playlist/">how to search within a YouTube playlist</a>.</p>
+
+    <h3>Finding one of your playlists by name</h3>
+    <p>YouTube has no search box for your list of playlists either. On a computer:</p>
+    <ol>
+      <li>Go to <a href="https://www.youtube.com/feed/playlists" target="_blank" rel="noopener">youtube.com/feed/playlists</a>.</li>
+      <li>Scroll to the bottom until every playlist has loaded.</li>
+      <li>Press <kbd>Ctrl</kbd>+<kbd>F</kbd> and type part of the playlist's name.</li>
+    </ol>
+    <p>More ways to track down a playlist, on desktop, phone and YouTube Music, are in <a href="/find-youtube-playlists/">how to find your playlists on YouTube</a>.</p>
+
+    <h3>If you have more than 200 playlists</h3>
+    <p>This is the case that trips people up. When you click Save on a video, YouTube's Save to playlist menu loads at most 200 of your playlists. If you own more, the rest aren't further down the menu. They aren't in it at all, and scrolling won't reveal them. The playlists you get appear to be the ones you updated most recently, so an old playlist can be on your Playlists page and still missing from Save.</p>
+    <p>Without installing anything, you can still get a video into a playlist the menu doesn't show:</p>
+    <ol>
+      <li>Open the playlist you want from youtube.com/feed/playlists.</li>
+      <li>Click the three-dot menu under its title and choose <strong>Add videos</strong>.</li>
+      <li>Paste the video's URL.</li>
+    </ol>
+    <p>That works, but it's slow if you do it often. I built YouTube Playlist Search because I kept hitting this. It opens from YouTube's own Save button and lists every playlist you own, not just 200, with a search box on top. It also marks the playlists that already contain the video, including ones past 200. The measurements behind the 200 cap are in <a href="/youtube-playlist-limits/">YouTube playlist limits</a>, and every way to save a video is in <a href="/add-video-to-youtube-playlist/">how to add a video to a playlist on YouTube</a>.</p>
+  </section>
+
+  <!-- About the author -->
+  <section class="about-sec" id="about">
+    <h2>Who made this</h2>
+    <p>I'm <a href="https://www.codyh.xyz/" target="_blank" rel="noopener">Cody Hergenroeder</a>, a solo developer. I have a few hundred playlists myself, and I got tired of scrolling YouTube's Save menu for one that wasn't even in it. So I built this, and wrote the guides on this site from what I found while testing how YouTube's playlist menus actually behave.</p>
+    <p>It's free and open source. You can <a href="https://github.com/codyhxyz/playlist-search-extension" target="_blank" rel="noopener">read the code on GitHub</a>, and if something is wrong or confusing, email me at <a href="mailto:playlist@codyh.xyz">playlist@codyh.xyz</a>.</p>
+    <p class="about-meta">Last updated: <time datetime="2027-01-01">January 1, 2027</time></p>
   </section>
 
   <!-- FAQ: mirrored in the FAQPage JSON-LD in <head>; keep the two in sync -->

@@ -143,6 +143,7 @@ const page = `<!doctype html>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>YouTube Playlist Search Privacy Policy</title>
+  <meta name="description" content="What the YouTube Playlist Search extension can see, what it stores, and what it never sends anywhere.">
   <link rel="canonical" href="https://playlist.codyh.xyz/privacy-policy.html">
   <meta property="og:title" content="YouTube Playlist Search Privacy Policy">
   <meta property="og:description" content="What the YouTube Playlist Search extension can see, what it stores, and what it never sends anywhere.">
@@ -161,10 +162,12 @@ const page = `<!doctype html>
            font-size: 0.9em; }
     li { margin: 0.35em 0; }
     li > ul, li > ol { margin-top: 0.35em; }
+    nav[aria-label="Breadcrumb"] { font-size: 0.9em; margin-bottom: 1.5em; opacity: 0.8; }
   </style>
 </head>
 <body>
 <!-- GENERATED FROM PRIVACY.md by scripts/build-privacy-page.mjs — do not edit by hand. -->
+  <nav aria-label="Breadcrumb"><a href="/">YouTube Playlist Search</a> / Privacy Policy</nav>
 ${body}
 </body>
 </html>
